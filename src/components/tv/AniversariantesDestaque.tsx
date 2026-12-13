@@ -8,6 +8,16 @@ interface AniversariantesDestaqueProps {
 }
 
 /**
+ * Extrai apenas o DIA (dois dígitos) de uma data de nascimento.
+ * O PocketBase devolve campos "date" como "2025-03-12 00:00:00.000Z"
+ * (com espaço, não "T"), então a hora nunca pode entrar no selo da TV.
+ */
+function extrairDia(nascimento: string | undefined): string {
+  const match = nascimento?.match(/^\d{4}-(\d{2})-(\d{2})/)
+  return match ? match[2] : '--'
+}
+
+/**
  * Calcula quantas colunas o mural precisa para exibir TODOS os
  * aniversariantes do mês de uma só vez, sem rolagem nem paginação.
  */
@@ -90,8 +100,8 @@ export default function AniversariantesDestaque({
             }}
           >
             {aniversariantes.map((aniv) => {
-              // Apenas o DIA do nascimento (nunca o ano) no formato YYYY-MM-DD
-              const diaNasc = aniv.nascimento ? aniv.nascimento.split('T')[0].split('-')[2] : '--'
+              // Apenas o DIA do nascimento (nunca o ano, nunca a hora)
+              const diaNasc = extrairDia(aniv.nascimento)
               const ehHoje = parseInt(diaNasc, 10) === diaHoje
               const fotoSrc = getPbImageUrl(aniv, aniv.foto, aniv.foto_url)
 
