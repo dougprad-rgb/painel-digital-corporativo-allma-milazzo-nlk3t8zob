@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Cake, Heart, PartyPopper } from 'lucide-react'
 import { getPbImageUrl } from '@/lib/pb-helpers'
 import type { Aniversariante } from '@/types'
@@ -12,27 +12,29 @@ interface FaixaLayout {
   /** Limite superior de aniversariantes para esta faixa */
   ate: number
   colunas: number
-  /** Altura MÁXIMA da foto: dentro da linha ela encolhe sozinha se faltar espaço */
-  foto: string
+  /** Teto do lado do card quadrado (px); evita fotos enormes quando há poucas pessoas */
+  teto: number
   nome: string
   setor: string
   iniciais: string
   selo: string
 }
 
+/** Espaço entre os cards da grade (px), igual ao gap usado no estilo da grade. */
+const GAP_PX = 12
+
 /**
  * Faixas de layout calibradas para caber em 1920×1080 (área do mural ~720px de altura
- * e ~1130px de largura, ~60% da tela). A altura é a restrição que define o tamanho
- * das fotos. Quanto mais gente, menores as fotos e os textos, mas todos
- * continuam visíveis sem rolagem e sem cortes no overflow-hidden dos cards.
- * A foto é sempre um quadrado (ver aspectRatio inline no card): a flexibilidade
- * para absorver falta de altura está na área ao redor, nunca no formato dela.
+ * e ~1130px de largura). Cada aniversariante vira um card QUADRADO que é a própria
+ * foto, de borda a borda, com selo, nome e setor sobrepostos em faixas de gradiente
+ * escuro. O lado do quadrado é o menor valor entre a largura e a altura disponíveis
+ * por célula (e o teto da faixa), então todos cabem sem rolagem e sem cortes.
  */
 const FAIXAS: FaixaLayout[] = [
   {
     ate: 4,
     colunas: 2,
-    foto: 'max-h-56',
+    teto: 280,
     nome: 'text-xl',
     setor: 'text-base',
     iniciais: 'text-5xl',
@@ -41,7 +43,7 @@ const FAIXAS: FaixaLayout[] = [
   {
     ate: 6,
     colunas: 3,
-    foto: 'max-h-40',
+    teto: 220,
     nome: 'text-lg',
     setor: 'text-sm',
     iniciais: 'text-4xl',
@@ -50,7 +52,7 @@ const FAIXAS: FaixaLayout[] = [
   {
     ate: 12,
     colunas: 4,
-    foto: 'max-h-32',
+    teto: 180,
     nome: 'text-base',
     setor: 'text-sm',
     iniciais: 'text-3xl',
@@ -59,7 +61,7 @@ const FAIXAS: FaixaLayout[] = [
   {
     ate: 24,
     colunas: 6,
-    foto: 'max-h-20',
+    teto: 160,
     nome: 'text-sm',
     setor: 'text-xs',
     iniciais: 'text-xl',
@@ -68,7 +70,7 @@ const FAIXAS: FaixaLayout[] = [
   {
     ate: 32,
     colunas: 10,
-    foto: 'max-h-20',
+    teto: 999,
     nome: 'text-xs',
     setor: 'text-[11px]',
     iniciais: 'text-lg',
@@ -77,7 +79,7 @@ const FAIXAS: FaixaLayout[] = [
   {
     ate: 45,
     colunas: 9,
-    foto: 'max-h-14',
+    teto: 999,
     nome: 'text-[11px]',
     setor: 'text-[10px]',
     iniciais: 'text-base',
@@ -86,7 +88,7 @@ const FAIXAS: FaixaLayout[] = [
   {
     ate: Number.POSITIVE_INFINITY,
     colunas: 10,
-    foto: 'max-h-12',
+    teto: 999,
     nome: 'text-[11px]',
     setor: 'text-[10px]',
     iniciais: 'text-sm',
@@ -121,10 +123,11 @@ export default function AniversariantesDestaque({
   const total = aniversariantes.length
   const faixa = escolherFaixa(total)
   const colunas = faixa.colunas
+  const linhas = Math.max(1, Math.ceil(total / colunas))
   const diaHoje = new Date().getDate()
 
   // Ferramenta de zoom rotativa: um aniversariante por vez em destaque, ciclando
-  // pela lista inteira do mês. A grid com todos permanece sempre visível.
+  // pela lista inteira do mês. A grade com todos permanece sempre visível.
   const [indiceZoom, setIndiceZoom] = useState(0)
 
   useEffect(() => {
@@ -133,10 +136,7 @@ export default function AniversariantesDestaque({
     setIndiceZoom((atual) => (atual >= total ? 0 : atual))
 
     const timer = window.setInterval(() => {
-      setIndiceZoom((atual) => {
-        if (total === 0) return 0
-        return (atual + 1) % total
-      })
+      setIndiceZoom((atual) => (atual + 1) % total)
     }, INTERVALO_ZOOM_MS)
 
     return () => window.clearInterval(timer)
@@ -151,6 +151,17 @@ export default function AniversariantesDestaque({
 
   const indiceValido = total === 0 ? 0 : Math.min(indiceZoom, total - 1)
   const idEmZoom = ordemZoom[indiceValido]?.id ?? null
+
+  // Lado do card quadrado: o menor entre a largura da célula, a altura da célula e o teto.
+  // O contêiner (containerType: size) fornece as medidas em cqw/cqh.
+  const ladoCard = `min(calc((100cqw - ${(colunas - 1) * GAP_PX}px) / ${colunas}), calc((100cqh - ${(linhas - 1) * GAP_PX}px) / ${linhas}), ${faixa.teto}px)`
+
+  const estiloGrade = {
+    gridTemplateColumns: `repeat(${colunas}, ${ladoCard})`,
+    gridAutoRows: ladoCard,
+    gap: `${GAP_PX}px`,
+    '--lado-card': ladoCard,
+  } as CSSProperties
 
   return (
     <section
@@ -191,94 +202,83 @@ export default function AniversariantesDestaque({
             </p>
           </div>
         ) : (
-          <div
-            className="h-full grid gap-3"
-            style={{
-              gridTemplateColumns: `repeat(${colunas}, minmax(0, 1fr))`,
-              gridAutoRows: '1fr',
-            }}
-          >
-            {aniversariantes.map((aniv) => {
-              // Apenas o DIA do nascimento (nunca o ano, nunca a hora)
-              const diaNasc = extrairDia(aniv.nascimento)
-              const ehHoje = parseInt(diaNasc, 10) === diaHoje
-              const fotoSrc = getPbImageUrl(aniv, aniv.foto, aniv.foto_url)
-              const emZoom = aniv.id === idEmZoom
+          <div className="h-full w-full" style={{ containerType: 'size' }}>
+            <div className="h-full w-full grid place-content-center" style={estiloGrade}>
+              {aniversariantes.map((aniv) => {
+                // Apenas o DIA do nascimento (nunca o ano, nunca a hora)
+                const diaNasc = extrairDia(aniv.nascimento)
+                const ehHoje = parseInt(diaNasc, 10) === diaHoje
+                const fotoSrc = getPbImageUrl(aniv, aniv.foto, aniv.foto_url)
+                const emZoom = aniv.id === idEmZoom
 
-              return (
-                <article
-                  key={aniv.id}
-                  title={`${aniv.nome} • ${aniv.setor || ''}`}
-                  className={`min-w-0 rounded-lg p-2 flex flex-col items-center justify-center text-center gap-2 border shadow-sm relative overflow-hidden transition-all duration-700 ease-in-out ${
-                    ehHoje ? 'bg-amber-50 border-amber-300' : 'bg-white border-slate-200'
-                  } ${!emZoom ? 'opacity-80' : ''} ${
-                    emZoom
-                      ? ehHoje
-                        ? 'z-10 ring-2 ring-amber-400 shadow-lg'
-                        : 'z-10 ring-2 ring-sky-400 shadow-lg'
-                      : ''
-                  }`}
-                  style={{
-                    transform: emZoom ? 'scale(1.15)' : 'scale(1)',
-                    willChange: 'transform',
-                  }}
-                >
-                  {/* Selo do dia (ou destaque de HOJE) — nunca cortado: fica fora da
-                      parte flexível do card, o que encolhe é só a foto */}
-                  <span
-                    className={`shrink-0 max-w-full truncate whitespace-nowrap px-2 py-0.5 rounded-full ${faixa.selo} font-bold uppercase tracking-wider leading-none ${
-                      ehHoje
-                        ? 'bg-amber-500 text-white motion-reduce:animate-none'
-                        : 'bg-slate-100 text-slate-600 border border-slate-200'
+                return (
+                  <article
+                    key={aniv.id}
+                    title={`${aniv.nome} • ${aniv.setor || ''}`}
+                    className={`relative overflow-hidden rounded-lg bg-slate-700 transition-all duration-700 ease-in-out ${
+                      ehHoje ? 'ring-2 ring-amber-500' : ''
+                    } ${
+                      emZoom
+                        ? `z-10 shadow-xl ${ehHoje ? 'ring-amber-400' : 'ring-2 ring-sky-400'}`
+                        : ''
                     }`}
+                    style={{
+                      width: 'var(--lado-card)',
+                      height: 'var(--lado-card)',
+                      transform: emZoom ? 'scale(1.15)' : 'scale(1)',
+                      willChange: 'transform',
+                    }}
                   >
-                    {ehHoje ? `Hoje • dia ${diaNasc}` : `Dia ${diaNasc}`}
-                  </span>
+                    {/* Foto de borda a borda: quadrado, object-cover (sem distorção, sem barras) */}
+                    {fotoSrc ? (
+                      <img
+                        src={fotoSrc}
+                        alt={`Foto de ${aniv.nome}`}
+                        width={256}
+                        height={256}
+                        className="absolute inset-0 w-full h-full object-cover object-[50%_25%]"
+                      />
+                    ) : (
+                      <div
+                        className={`absolute inset-0 flex items-center justify-center text-white font-bold ${faixa.iniciais} bg-slate-400`}
+                        aria-hidden="true"
+                      >
+                        {aniv.nome.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
 
-                  {/* Foto ou iniciais: altura flexível — ocupa o que sobrar da linha
-                      (até o teto da faixa) em vez de ter px fixos, então selo, nome
-                      e setor nunca são recortados pelo overflow-hidden do card.
-                      O formato é SEMPRE quadrado (aspectRatio inline, imune a
-                      conflito de classes) e a imagem usa object-cover com recorte
-                      centralizado: preenche o quadro inteiro, sem barras laterais
-                      e sem achatar. Cantos arredondados no padrão corporativo. */}
-                  <div className="flex-1 min-h-0 w-full flex items-center justify-center">
+                    {/* Gradiente escuro na base: garante contraste para o texto sobre a foto */}
                     <div
-                      className={`h-full ${faixa.foto} max-w-full rounded-lg overflow-hidden bg-slate-200 border border-slate-300`}
-                      style={{ aspectRatio: '1 / 1' }}
-                    >
-                      {fotoSrc ? (
-                        <img
-                          src={fotoSrc}
-                          alt={`Foto de ${aniv.nome}`}
-                          width={128}
-                          height={128}
-                          className="w-full h-full object-cover object-center"
-                        />
-                      ) : (
-                        <div
-                          className={`w-full h-full flex items-center justify-center text-white font-bold ${faixa.iniciais} bg-slate-400`}
-                        >
-                          {aniv.nome.slice(0, 2).toUpperCase()}
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                      className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/85 via-black/50 to-transparent pointer-events-none"
+                      aria-hidden="true"
+                    />
 
-                  {/* Nome e Setor */}
-                  <div className="w-full min-w-0 shrink-0">
-                    <h3
-                      className={`${faixa.nome} font-semibold text-slate-900 truncate leading-snug`}
+                    {/* Selo do dia (ou destaque de HOJE) sobreposto no topo */}
+                    <span
+                      className={`absolute top-1.5 left-1.5 max-w-[calc(100%-0.75rem)] whitespace-nowrap px-1.5 py-0.5 rounded-full ${faixa.selo} font-bold uppercase tracking-wide leading-none shadow-sm ${
+                        ehHoje ? 'bg-amber-500 text-white' : 'bg-white/90 text-slate-800'
+                      }`}
                     >
-                      {aniv.nome}
-                    </h3>
-                    <p className={`${faixa.setor} text-slate-500 truncate leading-tight`}>
-                      {aniv.setor}
-                    </p>
-                  </div>
-                </article>
-              )
-            })}
+                      {ehHoje ? `Hoje • dia ${diaNasc}` : `Dia ${diaNasc}`}
+                    </span>
+
+                    {/* Nome e Setor sobrepostos na base */}
+                    <div className="absolute inset-x-0 bottom-0 px-1.5 pb-1.5 pt-4 min-w-0 text-left">
+                      <h3
+                        className={`${faixa.nome} font-semibold text-white truncate leading-snug drop-shadow`}
+                      >
+                        {aniv.nome}
+                      </h3>
+                      <p
+                        className={`${faixa.setor} text-slate-200 truncate leading-tight drop-shadow`}
+                      >
+                        {aniv.setor}
+                      </p>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
           </div>
         )}
       </div>
