@@ -25,6 +25,8 @@ interface FaixaLayout {
  * e ~1130px de largura, ~60% da tela). A altura é a restrição que define o tamanho
  * das fotos. Quanto mais gente, menores as fotos e os textos, mas todos
  * continuam visíveis sem rolagem e sem cortes no overflow-hidden dos cards.
+ * A foto é sempre um quadrado (ver aspectRatio inline no card): a flexibilidade
+ * para absorver falta de altura está na área ao redor, nunca no formato dela.
  */
 const FAIXAS: FaixaLayout[] = [
   {
@@ -65,8 +67,8 @@ const FAIXAS: FaixaLayout[] = [
   },
   {
     ate: 32,
-    colunas: 8,
-    foto: 'max-h-16',
+    colunas: 10,
+    foto: 'max-h-20',
     nome: 'text-xs',
     setor: 'text-[11px]',
     iniciais: 'text-lg',
@@ -235,10 +237,15 @@ export default function AniversariantesDestaque({
 
                   {/* Foto ou iniciais: altura flexível — ocupa o que sobrar da linha
                       (até o teto da faixa) em vez de ter px fixos, então selo, nome
-                      e setor nunca são recortados pelo overflow-hidden do card */}
+                      e setor nunca são recortados pelo overflow-hidden do card.
+                      O formato é SEMPRE quadrado (aspectRatio inline, imune a
+                      conflito de classes) e a imagem usa object-cover com recorte
+                      centralizado: preenche o quadro inteiro, sem barras laterais
+                      e sem achatar. Cantos arredondados no padrão corporativo. */}
                   <div className="flex-1 min-h-0 w-full flex items-center justify-center">
                     <div
-                      className={`h-full ${faixa.foto} aspect-square rounded-full overflow-hidden bg-slate-200 border-2 border-slate-300`}
+                      className={`h-full ${faixa.foto} max-w-full rounded-lg overflow-hidden bg-slate-200 border border-slate-300`}
+                      style={{ aspectRatio: '1 / 1' }}
                     >
                       {fotoSrc ? (
                         <img
@@ -246,7 +253,7 @@ export default function AniversariantesDestaque({
                           alt={`Foto de ${aniv.nome}`}
                           width={128}
                           height={128}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover object-center"
                         />
                       ) : (
                         <div
