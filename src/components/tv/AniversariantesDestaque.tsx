@@ -23,9 +23,9 @@ function extrairDia(nascimento: string | undefined): string {
  */
 function calcularColunas(total: number): number {
   if (total <= 4) return 2
-  if (total <= 9) return 3
-  if (total <= 16) return 4
-  if (total <= 24) return 5
+  if (total <= 6) return 3
+  if (total <= 12) return 4
+  if (total <= 24) return 6
   return 7
 }
 
@@ -37,19 +37,48 @@ export default function AniversariantesDestaque({
   const colunas = calcularColunas(total)
   const diaHoje = new Date().getDate()
 
-  // Tamanhos adaptativos: quanto mais gente, menores os cards (mas todos visíveis)
+  // Tamanhos adaptativos: a FOTO é o elemento principal do card; o nome e o setor
+  // ficam menores. Quanto mais gente, menores os cards (mas todos visíveis).
   const fotoClasse =
     colunas <= 2
-      ? 'w-24 h-24'
+      ? 'w-56 h-56'
       : colunas === 3
-        ? 'w-20 h-20'
+        ? 'w-40 h-40'
         : colunas === 4
-          ? 'w-16 h-16'
-          : 'w-12 h-12'
-  const nomeClasse = colunas <= 3 ? 'text-lg' : colunas === 4 ? 'text-sm' : 'text-xs'
-  const setorClasse = colunas <= 3 ? 'text-sm' : colunas === 4 ? 'text-xs' : 'text-[11px]'
+          ? 'w-36 h-36'
+          : colunas === 6
+            ? 'w-24 h-24'
+            : 'w-20 h-20'
+  const nomeClasse =
+    colunas <= 2
+      ? 'text-xl'
+      : colunas === 3
+        ? 'text-lg'
+        : colunas === 4
+          ? 'text-base'
+          : colunas === 6
+            ? 'text-sm'
+            : 'text-xs'
+  const setorClasse =
+    colunas <= 2
+      ? 'text-base'
+      : colunas === 3
+        ? 'text-sm'
+        : colunas === 4
+          ? 'text-sm'
+          : colunas === 6
+            ? 'text-xs'
+            : 'text-[11px]'
   const iniciaisClasse =
-    colunas <= 2 ? 'text-2xl' : colunas === 3 ? 'text-xl' : colunas === 4 ? 'text-base' : 'text-xs'
+    colunas <= 2
+      ? 'text-5xl'
+      : colunas === 3
+        ? 'text-4xl'
+        : colunas === 4
+          ? 'text-3xl'
+          : colunas === 6
+            ? 'text-xl'
+            : 'text-lg'
 
   return (
     <section
