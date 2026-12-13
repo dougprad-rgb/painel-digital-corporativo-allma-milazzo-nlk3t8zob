@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Cake, Heart, PartyPopper } from 'lucide-react'
 import { getPbImageUrl } from '@/lib/pb-helpers'
 import type { Aniversariante } from '@/types'
@@ -139,13 +139,20 @@ export default function AniversariantesDestaque({
     return () => window.clearInterval(timer)
   }, [total])
 
+  // Ordem do ciclo de zoom: aniversariantes do dia atual primeiro, depois a ordem da lista
+  const ordemZoom = useMemo(() => {
+    const hoje = aniversariantes.filter((a) => parseInt(extrairDia(a.nascimento), 10) === diaHoje)
+    const outros = aniversariantes.filter((a) => parseInt(extrairDia(a.nascimento), 10) !== diaHoje)
+    return [...hoje, ...outros]
+  }, [aniversariantes, diaHoje])
+
   const indiceValido = total === 0 ? 0 : Math.min(indiceZoom, total - 1)
-  const idEmZoom = total === 0 ? null : (aniversariantes[indiceValido]?.id ?? null)
+  const idEmZoom = ordemZoom[indiceValido]?.id ?? null
 
   return (
     <section
       aria-label={`Aniversariantes do mês de ${mesCapitalizado}`}
-      className="col-span-6 h-full rounded-2xl p-5 flex flex-col border-2 border-pink-500/40 shadow-2xl shadow-pink-950/40 backdrop-blur-md overflow-hidden relative"
+      className="col-span-6 h-full rounded-2xl p-5 flex flex-col border-2 border-pink-500/40 shadow-2xl shadow-pink-950/40 backdrop-blur-md relative"
       style={{
         background: 'linear-gradient(160deg, rgba(80, 7, 60, 0.55), rgba(15, 23, 42, 0.95) 60%)',
       }}
@@ -170,8 +177,9 @@ export default function AniversariantesDestaque({
         </span>
       </div>
 
-      {/* Mural Completo: todos de uma vez, ordenados pelo dia, sem ano e sem cortes */}
-      <div className="flex-1 min-h-0">
+      {/* Mural Completo: todos de uma vez, ordenados pelo dia, sem ano e sem cortes.
+          A folga interna acomoda o crescimento do card em zoom sem recortá-lo nas bordas. */}
+      <div className="flex-1 min-h-0 p-7">
         {total === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-slate-300 text-center p-6 border border-dashed border-pink-500/30 rounded-xl gap-3">
             <PartyPopper className="w-16 h-16 text-pink-400/60" aria-hidden="true" />
@@ -205,7 +213,7 @@ export default function AniversariantesDestaque({
                     ehHoje
                       ? 'bg-gradient-to-b from-amber-500/25 to-pink-950/40 border-amber-400'
                       : 'bg-slate-800/70 border-pink-500/20'
-                  } ${!emZoom ? 'opacity-45 saturate-[0.6]' : ''} ${
+                  } ${!emZoom ? 'opacity-80 saturate-[0.85]' : ''} ${
                     emZoom
                       ? ehHoje
                         ? 'z-10 ring-4 ring-amber-300 shadow-2xl shadow-amber-300/50'
@@ -215,7 +223,7 @@ export default function AniversariantesDestaque({
                         : ''
                   }`}
                   style={{
-                    transform: emZoom ? 'scale(1.18)' : 'scale(1)',
+                    transform: emZoom ? 'scale(1.15)' : 'scale(1)',
                     willChange: 'transform',
                   }}
                 >

@@ -1,5 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react'
-import { Link } from 'react-router-dom'
+import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import {
   Clock,
   Calendar,
@@ -13,7 +12,6 @@ import {
   Award,
   WifiOff,
   RefreshCw,
-  Lock,
   Building2,
   Newspaper,
   Volume2,
@@ -27,6 +25,8 @@ import { listarComunicados } from '@/services/comunicados'
 import { listarCampanhas } from '@/services/campanhas'
 import { obterConfiguracoes, CONFIG_PADRAO } from '@/services/configuracoes'
 import { getPbImageUrl } from '@/lib/pb-helpers'
+import { useAtalhoAdmin } from '@/hooks/use-atalho-admin'
+import { montarPaginasComunicados } from '@/lib/tv-comunicados'
 import type { Noticia, Aniversariante, Comunicado, Campanha, Configuracoes } from '@/types'
 
 export default function TvPanel() {
@@ -51,7 +51,11 @@ export default function TvPanel() {
   // Índices para rotação suave de destaques
   const [noticiaIndex, setNoticiaIndex] = useState(0)
   const [campanhaIndex, setCampanhaIndex] = useState(0)
+  const [paginaComunicados, setPaginaComunicados] = useState(0)
   const [audioAtivo, setAudioAtivo] = useState(false)
+
+  // Atalho oculto para o login admin (tecla A três vezes seguidas)
+  useAtalhoAdmin()
 
   const isFirstMount = useRef(true)
 
@@ -122,11 +126,34 @@ export default function TvPanel() {
     return () => clearInterval(rotInterval)
   }, [campanhas.length])
 
+  // Rotação do mural de comunicados (a cada 9s) para que todos os ativos apareçam
+  const paginasComunicados = useMemo(() => montarPaginasComunicados(comunicados), [comunicados])
+  useEffect(() => {
+    if (paginasComunicados.length <= 1) return
+    const rotInterval = setInterval(() => {
+      setPaginaComunicados((prev) => (prev + 1) % paginasComunicados.length)
+    }, 9000)
+    return () => clearInterval(rotInterval)
+  }, [paginasComunicados.length])
+
   const mesAtualNome = new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(new Date())
   const mesCapitalizado = mesAtualNome.charAt(0).toUpperCase() + mesAtualNome.slice(1)
 
   const noticiaAtual = noticias[noticiaIndex] || noticias[0]
   const campanhaAtual = campanhas[campanhaIndex] || campanhas[0]
+
+  // Janela de até 7 indicadores de paginação de notícias (evita fileira longa)
+  const JANELA_PAGINACAO = 7
+  const inicioPaginacao = Math.max(
+    0,
+    Math.min(noticiaIndex - 3, noticias.length - JANELA_PAGINACAO),
+  )
+
+  // Comunicados visíveis nesta janela do mural
+  const paginaComunicadosVisivel =
+    paginasComunicados.length > 0
+      ? paginasComunicados[paginaComunicados % paginasComunicados.length]
+      : []
 
   // Cores dinâmicas definidas nas configurações do painel
   const corFundo = configs.cor_fundo || '#0B192C'
@@ -213,16 +240,6 @@ export default function TvPanel() {
             </div>
             <Clock className="w-7 h-7 text-sky-400 shrink-0" aria-hidden="true" />
           </div>
-
-          {/* Atalho discreto para login administrativo */}
-          <Link
-            to="/admin/login"
-            className="p-2 rounded-lg bg-white/5 hover:bg-white/15 text-slate-400 hover:text-white transition-colors border border-white/10"
-            title="Acesso Administrativo"
-            aria-label="Acessar Gestão Administrativa"
-          >
-            <Lock className="w-4 h-4" />
-          </Link>
         </div>
       </header>
 
@@ -244,7 +261,7 @@ export default function TvPanel() {
             <div className="flex items-center justify-between gap-3 mb-2 z-10">
               <div className="flex items-center gap-2">
                 <span
-                  className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider shadow"
+                  className="px-3 py-1 rounded-full text-sm font-bold uppercase tracking-wider shadow"
                   style={{ backgroundColor: corSecundaria, color: '#FFFFFF' }}
                 >
                   <Newspaper className="w-3.5 h-3.5 inline mr-1" aria-hidden="true" />
@@ -257,7 +274,7 @@ export default function TvPanel() {
                 )}
               </div>
               {noticias.length > 1 && (
-                <span className="text-xs text-slate-400 font-mono">
+                <span className="text-sm text-slate-400 font-mono">
                   {noticiaIndex + 1} de {noticias.length}
                 </span>
               )}
@@ -287,10 +304,10 @@ export default function TvPanel() {
 
             {/* Texto da Notícia */}
             <div className="flex-1 flex flex-col justify-end z-10 mt-1">
-              <h2 className="text-base xl:text-lg font-bold text-white leading-snug line-clamp-2">
+              <h2 className="text-2xl xl:text-3xl font-bold text-white leading-snug line-clamp-2">
                 {noticiaAtual?.titulo || 'Nenhuma notícia publicada no momento'}
               </h2>
-              <p className="text-xs xl:text-sm text-slate-300 mt-2 line-clamp-3 leading-relaxed font-normal">
+              <p className="text-lg xl:text-xl text-slate-300 mt-2 line-clamp-3 leading-relaxed font-normal">
                 {noticiaAtual?.descricao ||
                   'Novas informações e atualizações das concessionárias serão exibidas em breve.'}
               </p>
@@ -298,22 +315,27 @@ export default function TvPanel() {
 
             {/* Indicador de paginação de notícias */}
             {noticias.length > 1 && (
-              <div className="flex gap-1.5 mt-3 pt-2 border-t border-white/10">
-                {noticias.map((_, idx) => (
-                  <div
-                    key={idx}
-                    className={`h-1.5 rounded-full transition-all duration-300 ${
-                      idx === noticiaIndex ? 'w-8 bg-sky-400' : 'w-2 bg-slate-700'
-                    }`}
-                  />
-                ))}
+              <div className="flex gap-1.5 mt-3 pt-2 border-t border-white/10" aria-hidden="true">
+                {noticias
+                  .slice(inicioPaginacao, inicioPaginacao + JANELA_PAGINACAO)
+                  .map((_, offset) => {
+                    const idx = inicioPaginacao + offset
+                    return (
+                      <div
+                        key={idx}
+                        className={`h-1.5 rounded-full transition-all duration-300 ${
+                          idx === noticiaIndex ? 'w-8 bg-sky-400' : 'w-2 bg-slate-700'
+                        }`}
+                      />
+                    )
+                  })}
               </div>
             )}
           </article>
 
           {/* Card Campanhas Institucionais (Rotativa a cada 12s) */}
           <article
-            className="h-44 rounded-2xl p-3 flex gap-3 items-center relative overflow-hidden border border-emerald-500/30 shadow-xl backdrop-blur-md"
+            className="h-52 rounded-2xl p-3 flex gap-3 items-center relative overflow-hidden border border-emerald-500/30 shadow-xl backdrop-blur-md"
             style={{
               background: 'linear-gradient(135deg, rgba(6, 78, 59, 0.4), rgba(15, 23, 42, 0.8))',
             }}
@@ -342,20 +364,20 @@ export default function TvPanel() {
             {/* Conteúdo da Campanha */}
             <div className="flex-1 flex flex-col justify-center overflow-hidden">
               <div className="flex items-center gap-2 mb-1.5">
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 uppercase tracking-wider flex items-center gap-1">
+                <span className="px-2.5 py-0.5 rounded-full text-sm font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 uppercase tracking-wider flex items-center gap-1">
                   <Award className="w-3 h-3" aria-hidden="true" />
                   Campanha • {campanhaAtual?.tipo || 'Institucional'}
                 </span>
                 {campanhas.length > 1 && (
-                  <span className="text-[11px] text-slate-400 font-mono">
+                  <span className="text-sm text-slate-400 font-mono">
                     {campanhaIndex + 1}/{campanhas.length}
                   </span>
                 )}
               </div>
-              <h3 className="text-sm xl:text-base font-bold text-white leading-tight line-clamp-2">
+              <h3 className="text-xl xl:text-2xl font-bold text-white leading-tight line-clamp-2">
                 {campanhaAtual?.titulo || 'Campanhas Allma Milazzo'}
               </h3>
-              <p className="text-xs xl:text-sm text-slate-300 mt-1 line-clamp-3 leading-relaxed">
+              <p className="text-lg xl:text-xl text-slate-300 mt-1 line-clamp-2 leading-relaxed">
                 {campanhaAtual?.descricao || 'Cuidar de você é o nosso maior compromisso diário.'}
               </p>
             </div>
@@ -402,7 +424,7 @@ export default function TvPanel() {
                 </p>
               </div>
             ) : (
-              comunicados.slice(0, 3).map((item) => {
+              paginaComunicadosVisivel.map((item) => {
                 const isUrgente = item.prioridade === 'urgente'
                 const isImportante = item.prioridade === 'importante'
 
@@ -421,7 +443,7 @@ export default function TvPanel() {
                       {/* Badge da prioridade */}
                       <div className="flex items-center justify-between mb-1.5">
                         <span
-                          className={`px-2.5 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 ${
+                          className={`px-2.5 py-0.5 rounded-md text-sm font-black uppercase tracking-wider flex items-center gap-1.5 ${
                             isUrgente
                               ? 'bg-rose-600 text-white shadow-rose-900/50 shadow'
                               : isImportante
@@ -436,7 +458,7 @@ export default function TvPanel() {
                           {item.prioridade.toUpperCase()}
                         </span>
                         {item.validade && (
-                          <span className="text-[11px] text-slate-400">
+                          <span className="text-sm text-slate-400">
                             Até {new Date(item.validade).toLocaleDateString('pt-BR')}
                           </span>
                         )}
@@ -444,7 +466,7 @@ export default function TvPanel() {
 
                       {/* Título */}
                       <h3
-                        className={`text-base xl:text-lg font-bold leading-snug line-clamp-2 ${
+                        className={`text-xl xl:text-2xl font-bold leading-snug line-clamp-2 ${
                           isUrgente ? 'text-rose-100 font-extrabold' : 'text-white'
                         }`}
                       >
@@ -452,14 +474,9 @@ export default function TvPanel() {
                       </h3>
 
                       {/* Mensagem */}
-                      <p className="text-xs xl:text-sm text-slate-300 mt-1.5 line-clamp-3 leading-relaxed">
+                      <p className="text-base xl:text-lg text-slate-300 mt-1.5 line-clamp-3 leading-relaxed">
                         {item.mensagem}
                       </p>
-                    </div>
-
-                    <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-slate-400">
-                      <span>Refeitório & Setores</span>
-                      <span>Grupo Allma Milazzo</span>
                     </div>
                   </article>
                 )
@@ -492,8 +509,6 @@ export default function TvPanel() {
         </div>
 
         <div className="flex items-center gap-4 text-[11px] text-slate-500">
-          <span>Otimizado Full HD (1920×1080)</span>
-          <span>•</span>
           <span>
             Última sincronização:{' '}
             {ultimaAtualizacao.toLocaleTimeString('pt-BR', {
