@@ -12,6 +12,7 @@ interface FaixaLayout {
   /** Limite superior de aniversariantes para esta faixa */
   ate: number
   colunas: number
+  /** Altura MÁXIMA da foto: dentro da linha ela encolhe sozinha se faltar espaço */
   foto: string
   nome: string
   setor: string
@@ -29,7 +30,7 @@ const FAIXAS: FaixaLayout[] = [
   {
     ate: 4,
     colunas: 2,
-    foto: 'w-56 h-56',
+    foto: 'max-h-56',
     nome: 'text-xl',
     setor: 'text-base',
     iniciais: 'text-5xl',
@@ -38,7 +39,7 @@ const FAIXAS: FaixaLayout[] = [
   {
     ate: 6,
     colunas: 3,
-    foto: 'w-40 h-40',
+    foto: 'max-h-40',
     nome: 'text-lg',
     setor: 'text-sm',
     iniciais: 'text-4xl',
@@ -47,7 +48,7 @@ const FAIXAS: FaixaLayout[] = [
   {
     ate: 12,
     colunas: 4,
-    foto: 'w-32 h-32',
+    foto: 'max-h-32',
     nome: 'text-base',
     setor: 'text-sm',
     iniciais: 'text-3xl',
@@ -56,7 +57,7 @@ const FAIXAS: FaixaLayout[] = [
   {
     ate: 24,
     colunas: 6,
-    foto: 'w-20 h-20',
+    foto: 'max-h-20',
     nome: 'text-sm',
     setor: 'text-xs',
     iniciais: 'text-xl',
@@ -65,7 +66,7 @@ const FAIXAS: FaixaLayout[] = [
   {
     ate: 32,
     colunas: 8,
-    foto: 'w-16 h-16',
+    foto: 'max-h-16',
     nome: 'text-xs',
     setor: 'text-[11px]',
     iniciais: 'text-lg',
@@ -74,7 +75,7 @@ const FAIXAS: FaixaLayout[] = [
   {
     ate: 45,
     colunas: 9,
-    foto: 'w-14 h-14',
+    foto: 'max-h-14',
     nome: 'text-[11px]',
     setor: 'text-[10px]',
     iniciais: 'text-base',
@@ -83,7 +84,7 @@ const FAIXAS: FaixaLayout[] = [
   {
     ate: Number.POSITIVE_INFINITY,
     colunas: 10,
-    foto: 'w-12 h-12',
+    foto: 'max-h-12',
     nome: 'text-[11px]',
     setor: 'text-[10px]',
     iniciais: 'text-sm',
@@ -220,9 +221,10 @@ export default function AniversariantesDestaque({
                     willChange: 'transform',
                   }}
                 >
-                  {/* Selo do dia (ou destaque de HOJE) */}
+                  {/* Selo do dia (ou destaque de HOJE) — nunca cortado: fica fora da
+                      parte flexível do card, o que encolhe é só a foto */}
                   <span
-                    className={`max-w-full truncate whitespace-nowrap px-2 py-0.5 rounded-full ${faixa.selo} font-bold uppercase tracking-wider leading-none ${
+                    className={`shrink-0 max-w-full truncate whitespace-nowrap px-2 py-0.5 rounded-full ${faixa.selo} font-bold uppercase tracking-wider leading-none ${
                       ehHoje
                         ? 'bg-amber-500 text-white motion-reduce:animate-none'
                         : 'bg-slate-100 text-slate-600 border border-slate-200'
@@ -231,29 +233,33 @@ export default function AniversariantesDestaque({
                     {ehHoje ? `Hoje • dia ${diaNasc}` : `Dia ${diaNasc}`}
                   </span>
 
-                  {/* Foto ou iniciais (sem ano de nascimento em qualquer ponto) */}
-                  <div
-                    className={`${faixa.foto} rounded-full overflow-hidden bg-slate-200 border-2 border-slate-300 shrink-0`}
-                  >
-                    {fotoSrc ? (
-                      <img
-                        src={fotoSrc}
-                        alt={`Foto de ${aniv.nome}`}
-                        width={128}
-                        height={128}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div
-                        className={`w-full h-full flex items-center justify-center text-white font-bold ${faixa.iniciais} bg-slate-400`}
-                      >
-                        {aniv.nome.slice(0, 2).toUpperCase()}
-                      </div>
-                    )}
+                  {/* Foto ou iniciais: altura flexível — ocupa o que sobrar da linha
+                      (até o teto da faixa) em vez de ter px fixos, então selo, nome
+                      e setor nunca são recortados pelo overflow-hidden do card */}
+                  <div className="flex-1 min-h-0 w-full flex items-center justify-center">
+                    <div
+                      className={`h-full ${faixa.foto} aspect-square rounded-full overflow-hidden bg-slate-200 border-2 border-slate-300`}
+                    >
+                      {fotoSrc ? (
+                        <img
+                          src={fotoSrc}
+                          alt={`Foto de ${aniv.nome}`}
+                          width={128}
+                          height={128}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div
+                          className={`w-full h-full flex items-center justify-center text-white font-bold ${faixa.iniciais} bg-slate-400`}
+                        >
+                          {aniv.nome.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   {/* Nome e Setor */}
-                  <div className="w-full min-w-0">
+                  <div className="w-full min-w-0 shrink-0">
                     <h3
                       className={`${faixa.nome} font-semibold text-slate-900 truncate leading-snug`}
                     >
