@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Cake, Heart, PartyPopper } from 'lucide-react'
 import { getPbImageUrl } from '@/lib/pb-helpers'
 import type { Aniversariante } from '@/types'
@@ -106,6 +107,9 @@ function escolherFaixa(total: number): FaixaLayout {
   return FAIXAS.find((faixa) => total <= faixa.ate) ?? FAIXAS[FAIXAS.length - 1]
 }
 
+/** Intervalo do ciclo de zoom (ms): cada aniversariante fica em destaque este tempo. */
+const INTERVALO_ZOOM_MS = 6000
+
 export default function AniversariantesDestaque({
   aniversariantes,
   mesCapitalizado,
@@ -114,6 +118,28 @@ export default function AniversariantesDestaque({
   const faixa = escolherFaixa(total)
   const colunas = faixa.colunas
   const diaHoje = new Date().getDate()
+
+  // Ferramenta de zoom rotativa: um aniversariante por vez em destaque, ciclando
+  // pela lista inteira do mês. A grid com todos permanece sempre visível.
+  const [indiceZoom, setIndiceZoom] = useState(0)
+
+  useEffect(() => {
+    if (total === 0) return
+
+    setIndiceZoom((atual) => (atual >= total ? 0 : atual))
+
+    const timer = window.setInterval(() => {
+      setIndiceZoom((atual) => {
+        if (total === 0) return 0
+        return (atual + 1) % total
+      })
+    }, INTERVALO_ZOOM_MS)
+
+    return () => window.clearInterval(timer)
+  }, [total])
+
+  const indiceValido = total === 0 ? 0 : Math.min(indiceZoom, total - 1)
+  const idEmZoom = total === 0 ? null : (aniversariantes[indiceValido]?.id ?? null)
 
   return (
     <section
@@ -163,21 +189,34 @@ export default function AniversariantesDestaque({
               gridAutoRows: '1fr',
             }}
           >
-            {aniversariantes.map((aniv) => {
+            {aniversariantes.map((aniv, indice) => {
               // Apenas o DIA do nascimento (nunca o ano, nunca a hora)
               const diaNasc = extrairDia(aniv.nascimento)
               const ehHoje = parseInt(diaNasc, 10) === diaHoje
               const fotoSrc = getPbImageUrl(aniv, aniv.foto, aniv.foto_url)
+              const emZoom = aniv.id === idEmZoom
 
               return (
                 <article
                   key={aniv.id}
                   title={`${aniv.nome} • ${aniv.setor || ''}`}
-                  className={`min-w-0 rounded-2xl p-2 flex flex-col items-center justify-center text-center gap-2 border transition-all shadow-lg relative overflow-hidden ${
+                  className={`min-w-0 rounded-2xl p-2 flex flex-col items-center justify-center text-center gap-2 border shadow-lg relative overflow-hidden transition-all duration-700 ease-in-out ${
                     ehHoje
-                      ? 'bg-gradient-to-b from-amber-500/25 to-pink-950/40 border-amber-400 ring-2 ring-amber-400/70'
+                      ? 'bg-gradient-to-b from-amber-500/25 to-pink-950/40 border-amber-400'
                       : 'bg-slate-800/70 border-pink-500/20'
+                  } ${!emZoom ? 'opacity-45 saturate-[0.6]' : ''} ${
+                    emZoom
+                      ? ehHoje
+                        ? 'z-10 ring-4 ring-amber-300 shadow-2xl shadow-amber-300/50'
+                        : 'z-10 ring-4 ring-pink-300 shadow-2xl shadow-pink-300/50'
+                      : ehHoje
+                        ? 'ring-2 ring-amber-400/70'
+                        : ''
                   }`}
+                  style={{
+                    transform: emZoom ? 'scale(1.18)' : 'scale(1)',
+                    willChange: 'transform',
+                  }}
                 >
                   {/* Selo do dia (ou destaque de HOJE) */}
                   <span
