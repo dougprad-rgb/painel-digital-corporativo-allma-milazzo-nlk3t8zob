@@ -20,6 +20,7 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { useClock } from '@/hooks/use-clock'
+import AniversariantesDestaque from '@/components/tv/AniversariantesDestaque'
 import { listarNoticias } from '@/services/noticias'
 import { listarAniversariantesDoMesAtual } from '@/services/aniversariantes'
 import { listarComunicados } from '@/services/comunicados'
@@ -225,12 +226,12 @@ export default function TvPanel() {
         </div>
       </header>
 
-      {/* Grid Principal 16:9 - 3 Colunas Otimizadas para Tela de TV 1920x1080 sem Rolagem */}
+      {/* Grid Principal 16:9 - Aniversariantes DOMINAM a tela (6 colunas), notícias e comunicados rebaixados */}
       <main className="flex-1 p-5 grid grid-cols-12 gap-5 overflow-hidden">
-        {/* COLUNA ESQUERDA (5 colunas): Notícia em Destaque + Campanhas */}
+        {/* COLUNA ESQUERDA (3 colunas): Notícia em Destaque + Campanhas */}
         <section
           aria-label="Notícias e Campanhas"
-          className="col-span-5 flex flex-col gap-5 h-full overflow-hidden"
+          className="col-span-3 flex flex-col gap-5 h-full overflow-hidden"
         >
           {/* Card Notícia Principal (Rotativa a cada 10s) */}
           <article
@@ -263,7 +264,7 @@ export default function TvPanel() {
             </div>
 
             {/* Imagem da Notícia */}
-            <div className="relative w-full h-48 my-2 rounded-xl overflow-hidden bg-slate-900/80 border border-white/10 shrink-0">
+            <div className="relative w-full h-32 my-2 rounded-xl overflow-hidden bg-slate-900/80 border border-white/10 shrink-0">
               {(() => {
                 const img = noticiaAtual
                   ? getPbImageUrl(noticiaAtual, noticiaAtual.imagem, noticiaAtual.imagem_url)
@@ -286,10 +287,10 @@ export default function TvPanel() {
 
             {/* Texto da Notícia */}
             <div className="flex-1 flex flex-col justify-end z-10 mt-1">
-              <h2 className="text-xl xl:text-2xl font-bold text-white leading-snug line-clamp-2">
+              <h2 className="text-base xl:text-lg font-bold text-white leading-snug line-clamp-2">
                 {noticiaAtual?.titulo || 'Nenhuma notícia publicada no momento'}
               </h2>
-              <p className="text-sm xl:text-base text-slate-300 mt-2 line-clamp-3 leading-relaxed font-normal">
+              <p className="text-xs xl:text-sm text-slate-300 mt-2 line-clamp-3 leading-relaxed font-normal">
                 {noticiaAtual?.descricao ||
                   'Novas informações e atualizações das concessionárias serão exibidas em breve.'}
               </p>
@@ -312,13 +313,13 @@ export default function TvPanel() {
 
           {/* Card Campanhas Institucionais (Rotativa a cada 12s) */}
           <article
-            className="h-56 rounded-2xl p-4 flex gap-4 items-center relative overflow-hidden border border-emerald-500/30 shadow-xl backdrop-blur-md"
+            className="h-44 rounded-2xl p-3 flex gap-3 items-center relative overflow-hidden border border-emerald-500/30 shadow-xl backdrop-blur-md"
             style={{
               background: 'linear-gradient(135deg, rgba(6, 78, 59, 0.4), rgba(15, 23, 42, 0.8))',
             }}
           >
             {/* Foto / Imagem da Campanha */}
-            <div className="w-44 h-full rounded-xl overflow-hidden bg-slate-900/90 border border-white/10 shrink-0 relative">
+            <div className="w-28 h-full rounded-xl overflow-hidden bg-slate-900/90 border border-white/10 shrink-0 relative">
               {(() => {
                 const campImg = campanhaAtual
                   ? getPbImageUrl(campanhaAtual, campanhaAtual.imagem, campanhaAtual.imagem_url)
@@ -351,20 +352,20 @@ export default function TvPanel() {
                   </span>
                 )}
               </div>
-              <h3 className="text-lg font-bold text-white leading-tight line-clamp-2">
+              <h3 className="text-sm xl:text-base font-bold text-white leading-tight line-clamp-2">
                 {campanhaAtual?.titulo || 'Campanhas Allma Milazzo'}
               </h3>
-              <p className="text-xs xl:text-sm text-slate-300 mt-1.5 line-clamp-3 leading-relaxed">
+              <p className="text-xs xl:text-sm text-slate-300 mt-1 line-clamp-3 leading-relaxed">
                 {campanhaAtual?.descricao || 'Cuidar de você é o nosso maior compromisso diário.'}
               </p>
             </div>
           </article>
         </section>
 
-        {/* COLUNA CENTRAL (4 colunas): Mural de Comunicados (Urgentes, Importantes e Normais) */}
+        {/* COLUNA CENTRAL (3 colunas): Mural de Comunicados (Urgentes, Importantes e Normais) */}
         <section
           aria-label="Comunicados e Avisos"
-          className="col-span-4 rounded-2xl p-5 flex flex-col border border-white/10 shadow-2xl backdrop-blur-md overflow-hidden"
+          className="col-span-3 rounded-2xl p-4 flex flex-col border border-white/10 shadow-2xl backdrop-blur-md overflow-hidden"
           style={{
             background: `linear-gradient(180deg, ${corPrimaria}CC, #0B1329DD)`,
           }}
@@ -467,101 +468,11 @@ export default function TvPanel() {
           </div>
         </section>
 
-        {/* COLUNA DIREITA (3 colunas): Aniversariantes do Mês com Fotos e Sem Ano */}
-        <section
-          aria-label="Aniversariantes do Mês"
-          className="col-span-3 rounded-2xl p-5 flex flex-col border border-white/10 shadow-2xl backdrop-blur-md overflow-hidden"
-          style={{
-            background: 'linear-gradient(180deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.95))',
-          }}
-        >
-          {/* Cabeçalho Aniversariantes */}
-          <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3 shrink-0">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-pink-500/20 border border-pink-500/40 flex items-center justify-center text-pink-400 shadow">
-                <Cake className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="text-lg font-bold text-white uppercase tracking-wide">
-                  Aniversariantes
-                </h2>
-                <p className="text-xs text-pink-300 font-medium">Mês de {mesCapitalizado}</p>
-              </div>
-            </div>
-            <span className="text-xs px-2.5 py-1 rounded-full bg-pink-500/20 border border-pink-500/30 text-pink-300 font-bold">
-              {aniversariantes.length}
-            </span>
-          </div>
-
-          {/* Lista de Aniversariantes do Mês Atual (Apenas com Autorização e Ordenados por Dia) */}
-          <div className="flex-1 flex flex-col gap-2.5 overflow-hidden">
-            {aniversariantes.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-slate-400 text-center p-4 border border-dashed border-white/10 rounded-xl">
-                <Cake className="w-10 h-10 mb-2 text-pink-400/50" aria-hidden="true" />
-                <p className="text-sm font-medium">
-                  Nenhum aniversariante registrado para este mês.
-                </p>
-                <p className="text-xs text-slate-500 mt-1">
-                  Parabéns antecipado a todos os nossos colegas!
-                </p>
-              </div>
-            ) : (
-              aniversariantes.slice(0, 5).map((aniv) => {
-                // Extrai apenas o dia da data de nascimento YYYY-MM-DD (sem expor o ano de nascimento)
-                const diaNasc = aniv.nascimento ? aniv.nascimento.split('T')[0].split('-')[2] : '--'
-                const fotoSrc = getPbImageUrl(aniv, aniv.foto, aniv.foto_url)
-
-                return (
-                  <article
-                    key={aniv.id}
-                    className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-800/60 border border-white/10 hover:border-pink-500/40 transition-all shadow-sm"
-                  >
-                    {/* Badge do Dia de Aniversário */}
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-pink-500 to-rose-600 flex flex-col items-center justify-center text-white shrink-0 shadow-md">
-                      <span className="text-[10px] font-bold uppercase tracking-wider leading-none">
-                        DIA
-                      </span>
-                      <span className="text-lg font-black leading-tight">{diaNasc}</span>
-                    </div>
-
-                    {/* Foto do Aniversariante */}
-                    <div className="w-11 h-11 rounded-full overflow-hidden bg-slate-700 border-2 border-pink-400/60 shrink-0">
-                      {fotoSrc ? (
-                        <img src={fotoSrc} alt={aniv.nome} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-slate-300 font-bold text-sm bg-slate-700">
-                          {aniv.nome.slice(0, 2).toUpperCase()}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Dados: Nome e Setor (sem o ano) */}
-                    <div className="min-w-0 flex-1">
-                      <h3 className="text-sm font-bold text-white truncate leading-snug">
-                        {aniv.nome}
-                      </h3>
-                      <p className="text-xs text-slate-400 truncate">{aniv.setor}</p>
-                    </div>
-                  </article>
-                )
-              })
-            )}
-
-            {aniversariantes.length > 5 && (
-              <div className="text-center text-xs text-pink-300 font-medium py-1">
-                + {aniversariantes.length - 5} colegas comemorando neste mês!
-              </div>
-            )}
-          </div>
-
-          {/* Mensagem de felicitações */}
-          <div className="mt-3 p-3 rounded-xl bg-pink-950/30 border border-pink-500/20 flex items-center gap-2 shrink-0">
-            <Heart className="w-4 h-4 text-pink-400 shrink-0" aria-hidden="true" />
-            <p className="text-[11px] text-pink-200 leading-tight">
-              O Grupo Allma Milazzo deseja muitas felicidades e realizações a cada um de vocês!
-            </p>
-          </div>
-        </section>
+        {/* COLUNA DIREITA (6 colunas): DESTAQUE PRINCIPAL - Aniversariantes do Mês */}
+        <AniversariantesDestaque
+          aniversariantes={aniversariantes}
+          mesCapitalizado={mesCapitalizado}
+        />
       </main>
 
       {/* Rodapé Dinâmico da TV com Mensagem Institucional */}

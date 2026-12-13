@@ -1,0 +1,165 @@
+import { Cake, Heart, PartyPopper } from 'lucide-react'
+import { getPbImageUrl } from '@/lib/pb-helpers'
+import type { Aniversariante } from '@/types'
+
+interface AniversariantesDestaqueProps {
+  aniversariantes: Aniversariante[]
+  mesCapitalizado: string
+}
+
+/**
+ * Calcula quantas colunas o mural precisa para exibir TODOS os
+ * aniversariantes do mês de uma só vez, sem rolagem nem paginação.
+ */
+function calcularColunas(total: number): number {
+  if (total <= 4) return 2
+  if (total <= 9) return 3
+  if (total <= 16) return 4
+  if (total <= 24) return 5
+  return 7
+}
+
+export default function AniversariantesDestaque({
+  aniversariantes,
+  mesCapitalizado,
+}: AniversariantesDestaqueProps) {
+  const total = aniversariantes.length
+  const colunas = calcularColunas(total)
+  const diaHoje = new Date().getDate()
+
+  // Tamanhos adaptativos: quanto mais gente, menores os cards (mas todos visíveis)
+  const fotoClasse =
+    colunas <= 2
+      ? 'w-24 h-24'
+      : colunas === 3
+        ? 'w-20 h-20'
+        : colunas === 4
+          ? 'w-16 h-16'
+          : 'w-12 h-12'
+  const nomeClasse = colunas <= 3 ? 'text-lg' : colunas === 4 ? 'text-sm' : 'text-xs'
+  const setorClasse = colunas <= 3 ? 'text-sm' : colunas === 4 ? 'text-xs' : 'text-[11px]'
+  const iniciaisClasse =
+    colunas <= 2 ? 'text-2xl' : colunas === 3 ? 'text-xl' : colunas === 4 ? 'text-base' : 'text-xs'
+
+  return (
+    <section
+      aria-label={`Aniversariantes do mês de ${mesCapitalizado}`}
+      className="col-span-6 h-full rounded-2xl p-5 flex flex-col border-2 border-pink-500/40 shadow-2xl shadow-pink-950/40 backdrop-blur-md overflow-hidden relative"
+      style={{
+        background: 'linear-gradient(160deg, rgba(80, 7, 60, 0.55), rgba(15, 23, 42, 0.95) 60%)',
+      }}
+    >
+      {/* Cabeçalho da Seção Principal */}
+      <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3 shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-pink-500 to-rose-600 flex items-center justify-center text-white shadow-lg shadow-pink-900/50">
+            <Cake className="w-7 h-7" aria-hidden="true" />
+          </div>
+          <div>
+            <h2 className="text-2xl font-black text-white uppercase tracking-wide leading-tight">
+              Aniversariantes
+            </h2>
+            <p className="text-sm text-pink-300 font-semibold">
+              Mês de {mesCapitalizado} • Nossos homenageados
+            </p>
+          </div>
+        </div>
+        <span className="text-sm px-3 py-1.5 rounded-full bg-pink-500/20 border border-pink-500/40 text-pink-200 font-black">
+          {total} {total === 1 ? 'aniversariante' : 'aniversariantes'}
+        </span>
+      </div>
+
+      {/* Mural Completo: todos de uma vez, ordenados pelo dia, sem ano e sem cortes */}
+      <div className="flex-1 min-h-0">
+        {total === 0 ? (
+          <div className="h-full flex flex-col items-center justify-center text-slate-300 text-center p-6 border border-dashed border-pink-500/30 rounded-xl gap-3">
+            <PartyPopper className="w-16 h-16 text-pink-400/60" aria-hidden="true" />
+            <p className="text-lg font-semibold">
+              Nenhum aniversariante registrado para o mês de {mesCapitalizado}.
+            </p>
+            <p className="text-sm text-slate-400">
+              Os colegas que autorizarem a divulgação aparecerão aqui automaticamente.
+            </p>
+          </div>
+        ) : (
+          <div
+            className="h-full grid gap-3"
+            style={{
+              gridTemplateColumns: `repeat(${colunas}, minmax(0, 1fr))`,
+              gridAutoRows: '1fr',
+            }}
+          >
+            {aniversariantes.map((aniv) => {
+              // Apenas o DIA do nascimento (nunca o ano) no formato YYYY-MM-DD
+              const diaNasc = aniv.nascimento ? aniv.nascimento.split('T')[0].split('-')[2] : '--'
+              const ehHoje = parseInt(diaNasc, 10) === diaHoje
+              const fotoSrc = getPbImageUrl(aniv, aniv.foto, aniv.foto_url)
+
+              return (
+                <article
+                  key={aniv.id}
+                  title={`${aniv.nome} • ${aniv.setor || ''}`}
+                  className={`rounded-2xl p-2.5 flex flex-col items-center justify-center text-center gap-2 border transition-all shadow-lg relative overflow-hidden ${
+                    ehHoje
+                      ? 'bg-gradient-to-b from-amber-500/25 to-pink-950/40 border-amber-400 ring-2 ring-amber-400/70'
+                      : 'bg-slate-800/70 border-pink-500/20'
+                  }`}
+                >
+                  {/* Selo do dia (ou destaque de HOJE) */}
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] xl:text-[11px] font-black uppercase tracking-wider leading-none ${
+                      ehHoje
+                        ? 'bg-amber-400 text-slate-950 animate-pulse'
+                        : 'bg-pink-500/25 text-pink-200 border border-pink-500/40'
+                    }`}
+                  >
+                    {ehHoje ? `Hoje • dia ${diaNasc}` : `Dia ${diaNasc}`}
+                  </span>
+
+                  {/* Foto ou iniciais (sem ano de nascimento em qualquer ponto) */}
+                  <div
+                    className={`${fotoClasse} rounded-full overflow-hidden bg-slate-700 border-2 border-pink-400/70 shrink-0`}
+                  >
+                    {fotoSrc ? (
+                      <img
+                        src={fotoSrc}
+                        alt={`Foto de ${aniv.nome}`}
+                        width={128}
+                        height={128}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div
+                        className={`w-full h-full flex items-center justify-center text-slate-200 font-black ${iniciaisClasse} bg-slate-700`}
+                      >
+                        {aniv.nome.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Nome e Setor */}
+                  <div className="w-full min-w-0">
+                    <h3 className={`${nomeClasse} font-bold text-white truncate leading-snug`}>
+                      {aniv.nome}
+                    </h3>
+                    <p className={`${setorClasse} text-pink-200/80 truncate leading-tight`}>
+                      {aniv.setor}
+                    </p>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Mensagem de felicitações */}
+      <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-center gap-2 shrink-0">
+        <Heart className="w-4 h-4 text-pink-400 shrink-0" aria-hidden="true" />
+        <p className="text-xs xl:text-sm text-pink-200 font-medium leading-tight text-center">
+          O Grupo Allma Milazzo deseja muitas felicidades a cada um de vocês!
+        </p>
+      </div>
+    </section>
+  )
+}
