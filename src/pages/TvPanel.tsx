@@ -1,21 +1,16 @@
-import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react'
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import {
   Clock,
-  Calendar,
   AlertTriangle,
   Info,
-  Flame,
   Cake,
   Shield,
   Heart,
-  Sparkles,
   Award,
   WifiOff,
-  RefreshCw,
   Building2,
   Newspaper,
-  Volume2,
-  VolumeX,
+  Megaphone,
 } from 'lucide-react'
 import { useClock } from '@/hooks/use-clock'
 import AniversariantesDestaque from '@/components/tv/AniversariantesDestaque'
@@ -52,12 +47,9 @@ export default function TvPanel() {
   const [noticiaIndex, setNoticiaIndex] = useState(0)
   const [campanhaIndex, setCampanhaIndex] = useState(0)
   const [paginaComunicados, setPaginaComunicados] = useState(0)
-  const [audioAtivo, setAudioAtivo] = useState(false)
 
   // Atalho oculto para o login admin (tecla A três vezes seguidas)
   useAtalhoAdmin()
-
-  const isFirstMount = useRef(true)
 
   const carregarDados = useCallback(async (isBackground = false) => {
     if (!isBackground) setLoading(true)
@@ -155,86 +147,86 @@ export default function TvPanel() {
       ? paginasComunicados[paginaComunicados % paginasComunicados.length]
       : []
 
-  // Cores dinâmicas definidas nas configurações do painel
+  // Cores institucionais (configuráveis no painel administrativo)
   const corFundo = configs.cor_fundo || '#0B192C'
   const corPrimaria = configs.cor_primaria || '#0F2744'
-  const corSecundaria = configs.cor_secundaria || '#0284C7'
-  const corDestaque = configs.cor_destaque || '#F97316'
 
   // URL do logotipo configurado
   const logoUrl = getPbImageUrl(configs, configs.logotipo, configs.logotipo_url)
 
   return (
     <div
-      className="w-screen h-screen overflow-hidden select-none flex flex-col text-slate-100 font-sans"
-      style={{
-        backgroundColor: corFundo,
-        backgroundImage: `radial-gradient(circle at 80% 20%, ${corPrimaria}40 0%, transparent 60%), radial-gradient(circle at 10% 80%, ${corSecundaria}20 0%, transparent 50%)`,
-      }}
+      className="w-screen h-dvh overflow-hidden select-none flex flex-col text-slate-100 font-sans"
+      style={{ backgroundColor: corFundo }}
     >
-      {/* Barra de Topo do Painel TV */}
+      {/* Cabeçalho corporativo: barra sóbria com logotipo, empresa, mensagem, status e relógio */}
       <header
-        className="h-20 px-6 flex items-center justify-between border-b border-slate-700/60 shadow-lg relative z-20 shrink-0"
-        style={{ backgroundColor: `${corPrimaria}EE` }}
+        className="h-20 px-8 flex items-center justify-between border-b border-white/10 relative z-20 shrink-0"
+        style={{ backgroundColor: corPrimaria }}
       >
-        {/* Identidade Visual / Logotipo / Empresa */}
-        <div className="flex items-center gap-4">
+        {/* Identidade institucional */}
+        <div className="flex items-center gap-5 min-w-0">
           {logoUrl ? (
             <img
               src={logoUrl}
               alt="Logotipo Oficial Allma Milazzo"
-              className="h-12 max-w-[200px] object-contain rounded"
+              className="h-12 max-w-[220px] object-contain"
             />
           ) : (
-            <div className="h-12 px-4 rounded-lg bg-white/10 border border-white/20 flex items-center gap-3 shadow-inner">
-              <Building2 className="w-6 h-6 text-sky-400" aria-hidden="true" />
-              <div>
-                <span className="font-black tracking-wider text-lg uppercase text-white block leading-tight">
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0"
+                style={{ backgroundColor: '#1E3A5F' }}
+              >
+                <Building2 className="w-6 h-6 text-sky-400" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <span className="font-bold tracking-wide text-lg uppercase text-white block leading-tight truncate">
                   {configs.nome_empresa || 'Grupo Allma Milazzo'}
                 </span>
-                <span className="text-xs text-sky-300 font-medium tracking-widest uppercase block">
+                <span className="text-xs text-sky-300 font-medium tracking-widest uppercase block truncate">
                   {configs.unidade || 'Refeitório Central'}
                 </span>
               </div>
             </div>
           )}
 
-          <div className="hidden xl:block h-8 w-px bg-slate-700/80 mx-2" />
+          <div className="hidden xl:block h-8 w-px bg-white/15 shrink-0" />
 
-          {/* Mensagem Institucional de Topo */}
-          <div className="hidden xl:flex items-center gap-2 text-sm text-slate-300">
-            <Sparkles className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
-            <span className="truncate max-w-xl font-medium">
-              {configs.mensagem_institucional || 'Excelência e respeito em tudo o que fazemos.'}
-            </span>
-          </div>
+          {/* Mensagem institucional */}
+          <p className="hidden xl:block text-sm text-slate-300 font-medium truncate max-w-md">
+            {configs.mensagem_institucional || 'Excelência e respeito em tudo o que fazemos.'}
+          </p>
         </div>
 
-        {/* Indicador de Status / Reconexão / Relógio */}
-        <div className="flex items-center gap-6">
+        {/* Status de sincronização + data e relógio */}
+        <div className="flex items-center gap-6 shrink-0">
           {erroConexao ? (
             <div
               role="alert"
-              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/20 border border-amber-500/50 text-amber-300 text-xs font-semibold animate-pulse"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-amber-500/10 border border-amber-500/40 text-amber-300 text-xs font-semibold"
             >
-              <WifiOff className="w-4 h-4 text-amber-400" aria-hidden="true" />
-              <span>Sem conexão • Tentando reconectar ({segundosParaRefresh}s)...</span>
+              <WifiOff className="w-4 h-4" aria-hidden="true" />
+              <span>Sem conexão • Reconectando em {segundosParaRefresh}s</span>
             </div>
           ) : (
-            <div className="flex items-center gap-2 text-xs text-slate-400 font-medium">
+            <div className="flex items-center gap-2.5 text-xs text-slate-400 font-medium">
               <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-60"></span>
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
               </span>
               <span>Ao Vivo • Próxima atualização em {segundosParaRefresh}s</span>
             </div>
           )}
 
-          {/* Data e Relógio Grande da TV */}
-          <div className="flex items-center gap-4 bg-black/40 border border-white/10 px-4 py-2 rounded-xl backdrop-blur-md">
+          <div className="h-8 w-px bg-white/15" />
+
+          <div className="flex items-center gap-3">
             <div className="text-right">
-              <div className="text-xs font-semibold text-sky-300 capitalize">{dataFormatada}</div>
-              <div className="text-2xl font-black tracking-tight text-white font-mono leading-none">
+              <div className="text-xs font-semibold text-sky-300 capitalize leading-tight">
+                {dataFormatada}
+              </div>
+              <div className="text-3xl font-bold tracking-tight text-white leading-none tabular-nums">
                 {horaFormatada}
               </div>
             </div>
@@ -243,45 +235,35 @@ export default function TvPanel() {
         </div>
       </header>
 
-      {/* Grid Principal 16:9 - Aniversariantes DOMINAM a tela (6 colunas), notícias e comunicados rebaixados */}
-      <main className="flex-1 p-5 grid grid-cols-10 gap-5 overflow-hidden">
-        {/* COLUNA ESQUERDA (2 de 10 colunas): Notícia em Destaque + Campanhas */}
+      {/* Grid principal 16:9 — Aniversariantes dominam (6 de 10 colunas), notícias e comunicados à esquerda */}
+      <main className="flex-1 min-h-0 p-6 grid grid-cols-10 gap-5 overflow-hidden">
+        {/* COLUNA ESQUERDA (2 de 10 colunas): Notícia em destaque + Campanhas */}
         <section
           aria-label="Notícias e Campanhas"
-          className="col-span-2 flex flex-col gap-5 h-full overflow-hidden"
+          className="col-span-2 flex flex-col gap-4 min-h-0 overflow-hidden"
         >
-          {/* Card Notícia Principal (Rotativa a cada 10s) */}
-          <article
-            className="flex-1 rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden border border-white/10 shadow-2xl backdrop-blur-md transition-all duration-500"
-            style={{
-              background: `linear-gradient(145deg, ${corPrimaria}DD, #0F172ACC)`,
-            }}
-          >
-            {/* Tag / Cabeçalho da Notícia */}
-            <div className="flex items-center justify-between gap-3 mb-2 z-10">
-              <div className="flex items-center gap-2">
-                <span
-                  className="px-3 py-1 rounded-full text-sm font-bold uppercase tracking-wider shadow"
-                  style={{ backgroundColor: corSecundaria, color: '#FFFFFF' }}
-                >
-                  <Newspaper className="w-3.5 h-3.5 inline mr-1" aria-hidden="true" />
-                  Notícias Allma Milazzo
+          {/* Notícia principal (rotativa a cada 10s) */}
+          <article className="flex-1 min-h-0 rounded-xl bg-white p-4 flex flex-col shadow-md border border-slate-200 overflow-hidden">
+            {/* Rótulo da seção */}
+            <div className="flex items-center justify-between gap-2 mb-2 shrink-0">
+              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-sky-700">
+                <Newspaper className="w-4 h-4" aria-hidden="true" />
+                Notícias
+              </span>
+              {noticiaAtual?.destaque && (
+                <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 uppercase tracking-wider">
+                  Destaque
                 </span>
-                {noticiaAtual?.destaque && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-slate-950 uppercase tracking-wider">
-                    ★ Destaque
-                  </span>
-                )}
-              </div>
+              )}
               {noticias.length > 1 && (
-                <span className="text-sm text-slate-400 font-mono">
-                  {noticiaIndex + 1} de {noticias.length}
+                <span className="text-xs text-slate-400 tabular-nums">
+                  {noticiaIndex + 1}/{noticias.length}
                 </span>
               )}
             </div>
 
-            {/* Imagem da Notícia */}
-            <div className="relative w-full h-32 my-2 rounded-xl overflow-hidden bg-slate-900/80 border border-white/10 shrink-0">
+            {/* Imagem da notícia */}
+            <div className="relative w-full h-28 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
               {(() => {
                 const img = noticiaAtual
                   ? getPbImageUrl(noticiaAtual, noticiaAtual.imagem, noticiaAtual.imagem_url)
@@ -290,32 +272,36 @@ export default function TvPanel() {
                   <img
                     src={img}
                     alt={noticiaAtual?.titulo || 'Imagem da Notícia'}
-                    className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
+                    className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center text-slate-500 gap-2">
-                    <Newspaper className="w-12 h-12 opacity-40" aria-hidden="true" />
-                    <span className="text-xs">Informativo Allma Milazzo</span>
+                  <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 gap-1.5">
+                    <Newspaper className="w-9 h-9 opacity-50" aria-hidden="true" />
+                    <span className="text-[11px] font-medium uppercase tracking-wider">
+                      Informativo interno
+                    </span>
                   </div>
                 )
               })()}
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent pointer-events-none" />
             </div>
 
-            {/* Texto da Notícia */}
-            <div className="flex-1 flex flex-col justify-end z-10 mt-1">
-              <h2 className="text-2xl xl:text-3xl font-bold text-white leading-snug line-clamp-2">
+            {/* Texto da notícia (área de leitura em branco, alto contraste) */}
+            <div className="flex-1 flex flex-col justify-end mt-2 min-h-0">
+              <h2 className="text-2xl xl:text-3xl font-bold text-slate-900 leading-snug line-clamp-2">
                 {noticiaAtual?.titulo || 'Nenhuma notícia publicada no momento'}
               </h2>
-              <p className="text-lg xl:text-xl text-slate-300 mt-2 line-clamp-3 leading-relaxed font-normal">
+              <p className="text-lg xl:text-xl text-slate-600 mt-1.5 line-clamp-3 leading-relaxed">
                 {noticiaAtual?.descricao ||
-                  'Novas informações e atualizações das concessionárias serão exibidas em breve.'}
+                  'Novas informações e atualizações serão exibidas em breve.'}
               </p>
             </div>
 
             {/* Indicador de paginação de notícias */}
             {noticias.length > 1 && (
-              <div className="flex gap-1.5 mt-3 pt-2 border-t border-white/10" aria-hidden="true">
+              <div
+                className="flex gap-1.5 mt-3 pt-2.5 border-t border-slate-200 shrink-0"
+                aria-hidden="true"
+              >
                 {noticias
                   .slice(inicioPaginacao, inicioPaginacao + JANELA_PAGINACAO)
                   .map((_, offset) => {
@@ -324,7 +310,7 @@ export default function TvPanel() {
                       <div
                         key={idx}
                         className={`h-1.5 rounded-full transition-all duration-300 ${
-                          idx === noticiaIndex ? 'w-8 bg-sky-400' : 'w-2 bg-slate-700'
+                          idx === noticiaIndex ? 'w-8 bg-sky-600' : 'w-2 bg-slate-300'
                         }`}
                       />
                     )
@@ -333,15 +319,10 @@ export default function TvPanel() {
             )}
           </article>
 
-          {/* Card Campanhas Institucionais (Rotativa a cada 12s) */}
-          <article
-            className="h-52 rounded-2xl p-3 flex gap-3 items-center relative overflow-hidden border border-emerald-500/30 shadow-xl backdrop-blur-md"
-            style={{
-              background: 'linear-gradient(135deg, rgba(6, 78, 59, 0.4), rgba(15, 23, 42, 0.8))',
-            }}
-          >
-            {/* Foto / Imagem da Campanha */}
-            <div className="w-28 h-full rounded-xl overflow-hidden bg-slate-900/90 border border-white/10 shrink-0 relative">
+          {/* Campanhas institucionais (rotativa a cada 12s) */}
+          <article className="h-48 shrink-0 rounded-xl bg-white p-4 flex gap-4 items-center shadow-md border border-slate-200 overflow-hidden">
+            {/* Imagem da campanha */}
+            <div className="w-24 h-full rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
               {(() => {
                 const campImg = campanhaAtual
                   ? getPbImageUrl(campanhaAtual, campanhaAtual.imagem, campanhaAtual.imagem_url)
@@ -353,73 +334,58 @@ export default function TvPanel() {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center text-emerald-400/60">
-                    <Shield className="w-10 h-10 mb-1" aria-hidden="true" />
-                    <span className="text-[10px] uppercase font-bold">Campanha</span>
+                  <div className="w-full h-full flex flex-col items-center justify-center text-emerald-700/60">
+                    <Shield className="w-9 h-9 mb-1" aria-hidden="true" />
+                    <span className="text-[10px] uppercase font-bold tracking-wider">Campanha</span>
                   </div>
                 )
               })()}
             </div>
 
-            {/* Conteúdo da Campanha */}
-            <div className="flex-1 flex flex-col justify-center overflow-hidden">
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className="px-2.5 py-0.5 rounded-full text-sm font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 uppercase tracking-wider flex items-center gap-1">
-                  <Award className="w-3 h-3" aria-hidden="true" />
-                  Campanha • {campanhaAtual?.tipo || 'Institucional'}
-                </span>
+            {/* Conteúdo da campanha */}
+            <div className="flex-1 flex flex-col justify-center min-w-0 overflow-hidden">
+              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-700 mb-1">
+                <Award className="w-4 h-4" aria-hidden="true" />
+                Campanha {campanhaAtual?.tipo ? `• ${campanhaAtual.tipo}` : ''}
                 {campanhas.length > 1 && (
-                  <span className="text-sm text-slate-400 font-mono">
+                  <span className="text-slate-400 font-medium normal-case tracking-normal ml-1 tabular-nums">
                     {campanhaIndex + 1}/{campanhas.length}
                   </span>
                 )}
-              </div>
-              <h3 className="text-xl xl:text-2xl font-bold text-white leading-tight line-clamp-2">
+              </span>
+              <h3 className="text-xl xl:text-2xl font-bold text-slate-900 leading-tight line-clamp-2">
                 {campanhaAtual?.titulo || 'Campanhas Allma Milazzo'}
               </h3>
-              <p className="text-lg xl:text-xl text-slate-300 mt-1 line-clamp-2 leading-relaxed">
+              <p className="text-lg xl:text-xl text-slate-600 mt-1 line-clamp-2 leading-relaxed">
                 {campanhaAtual?.descricao || 'Cuidar de você é o nosso maior compromisso diário.'}
               </p>
             </div>
           </article>
         </section>
 
-        {/* COLUNA CENTRAL (2 de 10 colunas): Mural de Comunicados (Urgentes, Importantes e Normais) */}
+        {/* COLUNA CENTRAL (2 de 10 colunas): Mural de comunicados */}
         <section
           aria-label="Comunicados e Avisos"
-          className="col-span-2 rounded-2xl p-4 flex flex-col border border-white/10 shadow-2xl backdrop-blur-md overflow-hidden"
-          style={{
-            background: `linear-gradient(180deg, ${corPrimaria}CC, #0B1329DD)`,
-          }}
+          className="col-span-2 flex flex-col min-h-0 overflow-hidden"
         >
-          {/* Cabeçalho da Seção */}
-          <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3 shrink-0">
-            <div className="flex items-center gap-2.5">
-              <div
-                className="w-8 h-8 rounded-lg flex items-center justify-center shadow"
-                style={{ backgroundColor: corDestaque }}
-              >
-                <Flame className="w-5 h-5 text-white" aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="text-lg font-bold text-white uppercase tracking-wide">
-                  Mural de Avisos
-                </h2>
-                <p className="text-xs text-slate-400">Comunicados Internos do Grupo</p>
-              </div>
-            </div>
-            <span className="text-xs px-2.5 py-1 rounded-full bg-white/10 text-slate-300 font-semibold">
+          {/* Cabeçalho da seção */}
+          <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-white/10 shrink-0">
+            <span className="flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-orange-400">
+              <Megaphone className="w-5 h-5 shrink-0" aria-hidden="true" />
+              Mural de Avisos
+            </span>
+            <span className="text-xs px-2 py-0.5 rounded bg-white/10 border border-white/15 text-slate-300 font-semibold tabular-nums">
               {comunicados.length} {comunicados.length === 1 ? 'ativo' : 'ativos'}
             </span>
           </div>
 
-          {/* Lista de Comunicados com Destaques Visuais Otimizados para TV */}
-          <div className="flex-1 flex flex-col gap-3 overflow-hidden">
+          {/* Lista de comunicados — cartões brancos com prioridade diferenciada */}
+          <div className="flex-1 flex flex-col gap-3 min-h-0 overflow-hidden">
             {comunicados.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-slate-400 text-center p-6 border border-dashed border-white/10 rounded-xl">
-                <Info className="w-10 h-10 mb-2 opacity-50" aria-hidden="true" />
+              <div className="flex-1 flex flex-col items-center justify-center text-slate-400 text-center p-6 border border-dashed border-white/15 rounded-xl gap-2">
+                <Info className="w-9 h-9 opacity-50" aria-hidden="true" />
                 <p className="text-sm font-medium">Nenhum comunicado ativo no momento.</p>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-slate-500">
                   Novos comunicados aparecerão automaticamente aqui.
                 </p>
               </div>
@@ -431,50 +397,45 @@ export default function TvPanel() {
                 return (
                   <article
                     key={item.id}
-                    className={`flex-1 rounded-xl p-4 flex flex-col justify-between border transition-all duration-300 shadow-md ${
+                    className={`flex-1 min-h-0 rounded-lg bg-white p-4 flex flex-col justify-between shadow-md border border-l-4 border-slate-200 overflow-hidden ${
                       isUrgente
-                        ? 'bg-rose-950/40 border-rose-500/80 ring-2 ring-rose-500/30'
+                        ? 'border-l-red-600'
                         : isImportante
-                          ? 'bg-amber-950/40 border-amber-500/80 ring-1 ring-amber-500/20'
-                          : 'bg-slate-900/60 border-slate-700/60'
+                          ? 'border-l-amber-500'
+                          : 'border-l-slate-300'
                     }`}
                   >
-                    <div>
-                      {/* Badge da prioridade */}
-                      <div className="flex items-center justify-between mb-1.5">
+                    <div className="min-h-0">
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
                         <span
-                          className={`px-2.5 py-0.5 rounded-md text-sm font-black uppercase tracking-wider flex items-center gap-1.5 ${
+                          className={`px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${
                             isUrgente
-                              ? 'bg-rose-600 text-white shadow-rose-900/50 shadow'
+                              ? 'bg-red-600 text-white'
                               : isImportante
-                                ? 'bg-amber-500 text-slate-950'
-                                : 'bg-slate-700 text-slate-200'
+                                ? 'bg-amber-500 text-amber-950'
+                                : 'bg-slate-200 text-slate-600'
                           }`}
                         >
-                          {isUrgente && (
-                            <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-                          )}
-                          {isImportante && <Info className="w-3.5 h-3.5" aria-hidden="true" />}
-                          {item.prioridade.toUpperCase()}
+                          {isUrgente && <AlertTriangle className="w-3 h-3" aria-hidden="true" />}
+                          {isImportante && <Info className="w-3 h-3" aria-hidden="true" />}
+                          {item.prioridade}
                         </span>
                         {item.validade && (
-                          <span className="text-sm text-slate-400">
+                          <span className="text-xs text-slate-400 tabular-nums shrink-0">
                             Até {new Date(item.validade).toLocaleDateString('pt-BR')}
                           </span>
                         )}
                       </div>
 
-                      {/* Título */}
                       <h3
                         className={`text-xl xl:text-2xl font-bold leading-snug line-clamp-2 ${
-                          isUrgente ? 'text-rose-100 font-extrabold' : 'text-white'
+                          isUrgente ? 'text-red-800' : 'text-slate-900'
                         }`}
                       >
                         {item.titulo}
                       </h3>
 
-                      {/* Mensagem */}
-                      <p className="text-base xl:text-lg text-slate-300 mt-1.5 line-clamp-3 leading-relaxed">
+                      <p className="text-base xl:text-lg text-slate-600 mt-1.5 line-clamp-3 leading-relaxed">
                         {item.mensagem}
                       </p>
                     </div>
@@ -485,30 +446,34 @@ export default function TvPanel() {
           </div>
         </section>
 
-        {/* COLUNA DIREITA (6 de 10 colunas, ~60% da tela): DESTAQUE PRINCIPAL - Aniversariantes do Mês */}
+        {/* COLUNA DIREITA (6 de 10 colunas, ~60% da tela): Aniversariantes do mês */}
         <AniversariantesDestaque
           aniversariantes={aniversariantes}
           mesCapitalizado={mesCapitalizado}
         />
       </main>
 
-      {/* Rodapé Dinâmico da TV com Mensagem Institucional */}
+      {/* Rodapé institucional */}
       <footer
-        className="h-12 px-6 flex items-center justify-between border-t border-slate-800 text-xs text-slate-400 shrink-0 relative z-20"
-        style={{ backgroundColor: `${corFundo}FB` }}
+        className="h-12 px-8 flex items-center justify-between border-t border-white/10 text-xs text-slate-400 shrink-0 relative z-20"
+        style={{ backgroundColor: corFundo }}
       >
-        <div className="flex items-center gap-3">
-          <span className="font-bold text-slate-300 uppercase tracking-wider">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="font-bold text-slate-300 uppercase tracking-wider shrink-0">
             {configs.nome_empresa || 'Grupo Allma Milazzo'}
           </span>
-          <span>•</span>
-          <span className="text-slate-400">
+          <span aria-hidden="true">•</span>
+          <span className="truncate">
             {configs.mensagem_rodape ||
               'Comunicação Interna • Atualização Contínua no Refeitório Central'}
           </span>
         </div>
 
-        <div className="flex items-center gap-4 text-[11px] text-slate-500">
+        <div className="flex items-center gap-4 text-[11px] text-slate-500 shrink-0 tabular-nums">
+          <span className="flex items-center gap-1.5">
+            <Cake className="w-3.5 h-3.5 text-sky-500" aria-hidden="true" />
+            Parabéns aos aniversariantes do mês
+          </span>
           <span>
             Última sincronização:{' '}
             {ultimaAtualizacao.toLocaleTimeString('pt-BR', {

@@ -152,27 +152,24 @@ export default function AniversariantesDestaque({
   return (
     <section
       aria-label={`Aniversariantes do mês de ${mesCapitalizado}`}
-      className="col-span-6 h-full rounded-2xl p-5 flex flex-col border-2 border-pink-500/40 shadow-2xl shadow-pink-950/40 backdrop-blur-md relative"
-      style={{
-        background: 'linear-gradient(160deg, rgba(80, 7, 60, 0.55), rgba(15, 23, 42, 0.95) 60%)',
-      }}
+      className="col-span-6 h-full rounded-xl p-5 flex flex-col bg-white border border-slate-300 shadow-lg relative overflow-hidden"
     >
       {/* Cabeçalho da Seção Principal */}
-      <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3 shrink-0">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-200 mb-3 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-pink-500 to-rose-600 flex items-center justify-center text-white shadow-lg shadow-pink-900/50">
-            <Cake className="w-7 h-7" aria-hidden="true" />
+          <div className="w-11 h-11 rounded-lg bg-sky-800 flex items-center justify-center text-white">
+            <Cake className="w-6 h-6" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-2xl font-black text-white uppercase tracking-wide leading-tight">
+            <h2 className="text-lg font-bold text-slate-900 uppercase tracking-wide leading-tight">
               Aniversariantes
             </h2>
-            <p className="text-sm text-pink-300 font-semibold">
+            <p className="text-sm text-sky-800 font-semibold">
               Mês de {mesCapitalizado} • Nossos homenageados
             </p>
           </div>
         </div>
-        <span className="text-sm px-3 py-1.5 rounded-full bg-pink-500/20 border border-pink-500/40 text-pink-200 font-black">
+        <span className="text-sm px-3 py-1.5 rounded-md bg-sky-50 border border-sky-200 text-sky-900 font-bold">
           {total} {total === 1 ? 'aniversariante' : 'aniversariantes'}
         </span>
       </div>
@@ -181,8 +178,8 @@ export default function AniversariantesDestaque({
           A folga interna acomoda o crescimento do card em zoom sem recortá-lo nas bordas. */}
       <div className="flex-1 min-h-0 p-7">
         {total === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-slate-300 text-center p-6 border border-dashed border-pink-500/30 rounded-xl gap-3">
-            <PartyPopper className="w-16 h-16 text-pink-400/60" aria-hidden="true" />
+          <div className="h-full flex flex-col items-center justify-center text-slate-500 text-center p-6 border border-dashed border-slate-300 rounded-lg gap-3">
+            <PartyPopper className="w-14 h-14 text-slate-300" aria-hidden="true" />
             <p className="text-lg font-semibold">
               Nenhum aniversariante registrado para o mês de {mesCapitalizado}.
             </p>
@@ -198,7 +195,7 @@ export default function AniversariantesDestaque({
               gridAutoRows: '1fr',
             }}
           >
-            {aniversariantes.map((aniv, indice) => {
+            {aniversariantes.map((aniv) => {
               // Apenas o DIA do nascimento (nunca o ano, nunca a hora)
               const diaNasc = extrairDia(aniv.nascimento)
               const ehHoje = parseInt(diaNasc, 10) === diaHoje
@@ -209,18 +206,14 @@ export default function AniversariantesDestaque({
                 <article
                   key={aniv.id}
                   title={`${aniv.nome} • ${aniv.setor || ''}`}
-                  className={`min-w-0 rounded-2xl p-2 flex flex-col items-center justify-center text-center gap-2 border shadow-lg relative overflow-hidden transition-all duration-700 ease-in-out ${
-                    ehHoje
-                      ? 'bg-gradient-to-b from-amber-500/25 to-pink-950/40 border-amber-400'
-                      : 'bg-slate-800/70 border-pink-500/20'
-                  } ${!emZoom ? 'opacity-80 saturate-[0.85]' : ''} ${
+                  className={`min-w-0 rounded-lg p-2 flex flex-col items-center justify-center text-center gap-2 border shadow-sm relative overflow-hidden transition-all duration-700 ease-in-out ${
+                    ehHoje ? 'bg-amber-50 border-amber-300' : 'bg-white border-slate-200'
+                  } ${!emZoom ? 'opacity-80' : ''} ${
                     emZoom
                       ? ehHoje
-                        ? 'z-10 ring-4 ring-amber-300 shadow-2xl shadow-amber-300/50'
-                        : 'z-10 ring-4 ring-pink-300 shadow-2xl shadow-pink-300/50'
-                      : ehHoje
-                        ? 'ring-2 ring-amber-400/70'
-                        : ''
+                        ? 'z-10 ring-2 ring-amber-400 shadow-lg'
+                        : 'z-10 ring-2 ring-sky-400 shadow-lg'
+                      : ''
                   }`}
                   style={{
                     transform: emZoom ? 'scale(1.15)' : 'scale(1)',
@@ -229,10 +222,10 @@ export default function AniversariantesDestaque({
                 >
                   {/* Selo do dia (ou destaque de HOJE) */}
                   <span
-                    className={`max-w-full truncate whitespace-nowrap px-2 py-0.5 rounded-full ${faixa.selo} font-black uppercase tracking-wider leading-none ${
+                    className={`max-w-full truncate whitespace-nowrap px-2 py-0.5 rounded-full ${faixa.selo} font-bold uppercase tracking-wider leading-none ${
                       ehHoje
-                        ? 'bg-amber-400 text-slate-950 animate-pulse motion-reduce:animate-none'
-                        : 'bg-pink-500/25 text-pink-200 border border-pink-500/40'
+                        ? 'bg-amber-500 text-white motion-reduce:animate-none'
+                        : 'bg-slate-100 text-slate-600 border border-slate-200'
                     }`}
                   >
                     {ehHoje ? `Hoje • dia ${diaNasc}` : `Dia ${diaNasc}`}
@@ -240,7 +233,7 @@ export default function AniversariantesDestaque({
 
                   {/* Foto ou iniciais (sem ano de nascimento em qualquer ponto) */}
                   <div
-                    className={`${faixa.foto} rounded-full overflow-hidden bg-slate-700 border-2 border-pink-400/70 shrink-0`}
+                    className={`${faixa.foto} rounded-full overflow-hidden bg-slate-200 border-2 border-slate-300 shrink-0`}
                   >
                     {fotoSrc ? (
                       <img
@@ -252,7 +245,7 @@ export default function AniversariantesDestaque({
                       />
                     ) : (
                       <div
-                        className={`w-full h-full flex items-center justify-center text-slate-200 font-black ${faixa.iniciais} bg-slate-700`}
+                        className={`w-full h-full flex items-center justify-center text-white font-bold ${faixa.iniciais} bg-slate-400`}
                       >
                         {aniv.nome.slice(0, 2).toUpperCase()}
                       </div>
@@ -261,10 +254,12 @@ export default function AniversariantesDestaque({
 
                   {/* Nome e Setor */}
                   <div className="w-full min-w-0">
-                    <h3 className={`${faixa.nome} font-bold text-white truncate leading-snug`}>
+                    <h3
+                      className={`${faixa.nome} font-semibold text-slate-900 truncate leading-snug`}
+                    >
                       {aniv.nome}
                     </h3>
-                    <p className={`${faixa.setor} text-pink-200/80 truncate leading-tight`}>
+                    <p className={`${faixa.setor} text-slate-500 truncate leading-tight`}>
                       {aniv.setor}
                     </p>
                   </div>
@@ -276,9 +271,9 @@ export default function AniversariantesDestaque({
       </div>
 
       {/* Mensagem de felicitações */}
-      <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-center gap-2 shrink-0">
-        <Heart className="w-4 h-4 text-pink-400 shrink-0" aria-hidden="true" />
-        <p className="text-xs xl:text-sm text-pink-200 font-medium leading-tight text-center">
+      <div className="mt-3 pt-2.5 border-t border-slate-200 flex items-center justify-center gap-2 shrink-0">
+        <Heart className="w-4 h-4 text-orange-500 shrink-0" aria-hidden="true" />
+        <p className="text-xs xl:text-sm text-slate-600 font-medium leading-tight text-center">
           O Grupo Allma Milazzo deseja muitas felicidades a cada um de vocês!
         </p>
       </div>
