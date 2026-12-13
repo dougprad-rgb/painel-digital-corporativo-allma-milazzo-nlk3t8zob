@@ -21,7 +21,8 @@ interface FaixaLayout {
 
 /**
  * Faixas de layout calibradas para caber em 1920×1080 (área do mural ~720px de altura
- * e ~900px de largura). Quanto mais gente, menores as fotos e os textos, mas todos
+ * e ~1130px de largura, ~60% da tela). A altura é a restrição que define o tamanho
+ * das fotos. Quanto mais gente, menores as fotos e os textos, mas todos
  * continuam visíveis sem rolagem e sem cortes no overflow-hidden dos cards.
  */
 const FAIXAS: FaixaLayout[] = [

@@ -227,11 +227,11 @@ export default function TvPanel() {
       </header>
 
       {/* Grid Principal 16:9 - Aniversariantes DOMINAM a tela (6 colunas), notícias e comunicados rebaixados */}
-      <main className="flex-1 p-5 grid grid-cols-12 gap-5 overflow-hidden">
-        {/* COLUNA ESQUERDA (3 colunas): Notícia em Destaque + Campanhas */}
+      <main className="flex-1 p-5 grid grid-cols-10 gap-5 overflow-hidden">
+        {/* COLUNA ESQUERDA (2 de 10 colunas): Notícia em Destaque + Campanhas */}
         <section
           aria-label="Notícias e Campanhas"
-          className="col-span-3 flex flex-col gap-5 h-full overflow-hidden"
+          className="col-span-2 flex flex-col gap-5 h-full overflow-hidden"
         >
           {/* Card Notícia Principal (Rotativa a cada 10s) */}
           <article
@@ -362,10 +362,10 @@ export default function TvPanel() {
           </article>
         </section>
 
-        {/* COLUNA CENTRAL (3 colunas): Mural de Comunicados (Urgentes, Importantes e Normais) */}
+        {/* COLUNA CENTRAL (2 de 10 colunas): Mural de Comunicados (Urgentes, Importantes e Normais) */}
         <section
           aria-label="Comunicados e Avisos"
-          className="col-span-3 rounded-2xl p-4 flex flex-col border border-white/10 shadow-2xl backdrop-blur-md overflow-hidden"
+          className="col-span-2 rounded-2xl p-4 flex flex-col border border-white/10 shadow-2xl backdrop-blur-md overflow-hidden"
           style={{
             background: `linear-gradient(180deg, ${corPrimaria}CC, #0B1329DD)`,
           }}
@@ -468,7 +468,7 @@ export default function TvPanel() {
           </div>
         </section>
 
-        {/* COLUNA DIREITA (6 colunas): DESTAQUE PRINCIPAL - Aniversariantes do Mês */}
+        {/* COLUNA DIREITA (6 de 10 colunas, ~60% da tela): DESTAQUE PRINCIPAL - Aniversariantes do Mês */}
         <AniversariantesDestaque
           aniversariantes={aniversariantes}
           mesCapitalizado={mesCapitalizado}
