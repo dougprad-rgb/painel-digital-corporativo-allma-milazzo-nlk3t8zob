@@ -7,6 +7,88 @@ interface AniversariantesDestaqueProps {
   mesCapitalizado: string
 }
 
+interface FaixaLayout {
+  /** Limite superior de aniversariantes para esta faixa */
+  ate: number
+  colunas: number
+  foto: string
+  nome: string
+  setor: string
+  iniciais: string
+  selo: string
+}
+
+/**
+ * Faixas de layout calibradas para caber em 1920×1080 (área do mural ~720px de altura
+ * e ~900px de largura). Quanto mais gente, menores as fotos e os textos, mas todos
+ * continuam visíveis sem rolagem e sem cortes no overflow-hidden dos cards.
+ */
+const FAIXAS: FaixaLayout[] = [
+  {
+    ate: 4,
+    colunas: 2,
+    foto: 'w-56 h-56',
+    nome: 'text-xl',
+    setor: 'text-base',
+    iniciais: 'text-5xl',
+    selo: 'text-[11px]',
+  },
+  {
+    ate: 6,
+    colunas: 3,
+    foto: 'w-40 h-40',
+    nome: 'text-lg',
+    setor: 'text-sm',
+    iniciais: 'text-4xl',
+    selo: 'text-[11px]',
+  },
+  {
+    ate: 12,
+    colunas: 4,
+    foto: 'w-32 h-32',
+    nome: 'text-base',
+    setor: 'text-sm',
+    iniciais: 'text-3xl',
+    selo: 'text-[11px]',
+  },
+  {
+    ate: 24,
+    colunas: 6,
+    foto: 'w-20 h-20',
+    nome: 'text-sm',
+    setor: 'text-xs',
+    iniciais: 'text-xl',
+    selo: 'text-[10px]',
+  },
+  {
+    ate: 32,
+    colunas: 8,
+    foto: 'w-16 h-16',
+    nome: 'text-xs',
+    setor: 'text-[11px]',
+    iniciais: 'text-lg',
+    selo: 'text-[9px]',
+  },
+  {
+    ate: 45,
+    colunas: 9,
+    foto: 'w-14 h-14',
+    nome: 'text-[11px]',
+    setor: 'text-[10px]',
+    iniciais: 'text-base',
+    selo: 'text-[9px]',
+  },
+  {
+    ate: Number.POSITIVE_INFINITY,
+    colunas: 10,
+    foto: 'w-12 h-12',
+    nome: 'text-[11px]',
+    setor: 'text-[10px]',
+    iniciais: 'text-sm',
+    selo: 'text-[9px]',
+  },
+]
+
 /**
  * Extrai apenas o DIA (dois dígitos) de uma data de nascimento.
  * O PocketBase devolve campos "date" como "2025-03-12 00:00:00.000Z"
@@ -18,15 +100,10 @@ function extrairDia(nascimento: string | undefined): string {
 }
 
 /**
- * Calcula quantas colunas o mural precisa para exibir TODOS os
- * aniversariantes do mês de uma só vez, sem rolagem nem paginação.
+ * Escolhe a faixa de layout que mostra TODOS os aniversariantes do mês de uma só vez.
  */
-function calcularColunas(total: number): number {
-  if (total <= 4) return 2
-  if (total <= 6) return 3
-  if (total <= 12) return 4
-  if (total <= 24) return 6
-  return 7
+function escolherFaixa(total: number): FaixaLayout {
+  return FAIXAS.find((faixa) => total <= faixa.ate) ?? FAIXAS[FAIXAS.length - 1]
 }
 
 export default function AniversariantesDestaque({
@@ -34,51 +111,9 @@ export default function AniversariantesDestaque({
   mesCapitalizado,
 }: AniversariantesDestaqueProps) {
   const total = aniversariantes.length
-  const colunas = calcularColunas(total)
+  const faixa = escolherFaixa(total)
+  const colunas = faixa.colunas
   const diaHoje = new Date().getDate()
-
-  // Tamanhos adaptativos: a FOTO é o elemento principal do card; o nome e o setor
-  // ficam menores. Quanto mais gente, menores os cards (mas todos visíveis).
-  const fotoClasse =
-    colunas <= 2
-      ? 'w-56 h-56'
-      : colunas === 3
-        ? 'w-40 h-40'
-        : colunas === 4
-          ? 'w-36 h-36'
-          : colunas === 6
-            ? 'w-24 h-24'
-            : 'w-20 h-20'
-  const nomeClasse =
-    colunas <= 2
-      ? 'text-xl'
-      : colunas === 3
-        ? 'text-lg'
-        : colunas === 4
-          ? 'text-base'
-          : colunas === 6
-            ? 'text-sm'
-            : 'text-xs'
-  const setorClasse =
-    colunas <= 2
-      ? 'text-base'
-      : colunas === 3
-        ? 'text-sm'
-        : colunas === 4
-          ? 'text-sm'
-          : colunas === 6
-            ? 'text-xs'
-            : 'text-[11px]'
-  const iniciaisClasse =
-    colunas <= 2
-      ? 'text-5xl'
-      : colunas === 3
-        ? 'text-4xl'
-        : colunas === 4
-          ? 'text-3xl'
-          : colunas === 6
-            ? 'text-xl'
-            : 'text-lg'
 
   return (
     <section
@@ -138,7 +173,7 @@ export default function AniversariantesDestaque({
                 <article
                   key={aniv.id}
                   title={`${aniv.nome} • ${aniv.setor || ''}`}
-                  className={`rounded-2xl p-2.5 flex flex-col items-center justify-center text-center gap-2 border transition-all shadow-lg relative overflow-hidden ${
+                  className={`min-w-0 rounded-2xl p-2 flex flex-col items-center justify-center text-center gap-2 border transition-all shadow-lg relative overflow-hidden ${
                     ehHoje
                       ? 'bg-gradient-to-b from-amber-500/25 to-pink-950/40 border-amber-400 ring-2 ring-amber-400/70'
                       : 'bg-slate-800/70 border-pink-500/20'
@@ -146,9 +181,9 @@ export default function AniversariantesDestaque({
                 >
                   {/* Selo do dia (ou destaque de HOJE) */}
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] xl:text-[11px] font-black uppercase tracking-wider leading-none ${
+                    className={`max-w-full truncate whitespace-nowrap px-2 py-0.5 rounded-full ${faixa.selo} font-black uppercase tracking-wider leading-none ${
                       ehHoje
-                        ? 'bg-amber-400 text-slate-950 animate-pulse'
+                        ? 'bg-amber-400 text-slate-950 animate-pulse motion-reduce:animate-none'
                         : 'bg-pink-500/25 text-pink-200 border border-pink-500/40'
                     }`}
                   >
@@ -157,7 +192,7 @@ export default function AniversariantesDestaque({
 
                   {/* Foto ou iniciais (sem ano de nascimento em qualquer ponto) */}
                   <div
-                    className={`${fotoClasse} rounded-full overflow-hidden bg-slate-700 border-2 border-pink-400/70 shrink-0`}
+                    className={`${faixa.foto} rounded-full overflow-hidden bg-slate-700 border-2 border-pink-400/70 shrink-0`}
                   >
                     {fotoSrc ? (
                       <img
@@ -169,7 +204,7 @@ export default function AniversariantesDestaque({
                       />
                     ) : (
                       <div
-                        className={`w-full h-full flex items-center justify-center text-slate-200 font-black ${iniciaisClasse} bg-slate-700`}
+                        className={`w-full h-full flex items-center justify-center text-slate-200 font-black ${faixa.iniciais} bg-slate-700`}
                       >
                         {aniv.nome.slice(0, 2).toUpperCase()}
                       </div>
@@ -178,10 +213,10 @@ export default function AniversariantesDestaque({
 
                   {/* Nome e Setor */}
                   <div className="w-full min-w-0">
-                    <h3 className={`${nomeClasse} font-bold text-white truncate leading-snug`}>
+                    <h3 className={`${faixa.nome} font-bold text-white truncate leading-snug`}>
                       {aniv.nome}
                     </h3>
-                    <p className={`${setorClasse} text-pink-200/80 truncate leading-tight`}>
+                    <p className={`${faixa.setor} text-pink-200/80 truncate leading-tight`}>
                       {aniv.setor}
                     </p>
                   </div>
