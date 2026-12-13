@@ -1,101 +1,27 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Cake, Heart, PartyPopper } from 'lucide-react'
 import { getPbImageUrl } from '@/lib/pb-helpers'
 import type { Aniversariante } from '@/types'
+import {
+  GAP_PX,
+  MOLDURA_PX,
+  calcularArranjo,
+  tipografiaPorCelula,
+  useTamanhoMedido,
+} from './grade-aniversariantes'
 
 interface AniversariantesDestaqueProps {
   aniversariantes: Aniversariante[]
   mesCapitalizado: string
 }
 
-interface FaixaLayout {
-  /** Limite superior de aniversariantes para esta faixa */
-  ate: number
-  colunas: number
-  /** Teto do lado do card quadrado (px); evita fotos enormes quando há poucas pessoas */
-  teto: number
-  nome: string
-  setor: string
-  iniciais: string
-  selo: string
-}
-
-/** Espaço entre os cards da grade (px), igual ao gap usado no estilo da grade. */
-const GAP_PX = 12
-
 /**
- * Faixas de layout calibradas para caber em 1920×1080 (área do mural ~720px de altura
- * e ~1130px de largura). Cada aniversariante vira um card que é a própria foto, de
- * borda a borda, com selo, nome e setor sobrepostos em faixas de gradiente escuro.
- * A grade ocupa TODA a altura disponível: as linhas dividem o espaço igualmente
- * (1fr) e a foto preenche a célula com object-cover. O teto limita a grade quando
- * há poucas pessoas, para os cards não ficarem gigantes.
+ * Os cards são a própria foto, de borda a borda, com selo, nome e setor sobrepostos
+ * em faixas de gradiente escuro. O arranjo de colunas × linhas é calculado a partir
+ * da quantidade de aniversariantes e da área medida do mural (ver grade-aniversariantes.ts).
+ * A grade é um flex com quebra de linha e justify-content: center, então a última linha
+ * incompleta fica centralizada sem quebrar as linhas completas.
  */
-const FAIXAS: FaixaLayout[] = [
-  {
-    ate: 4,
-    colunas: 2,
-    teto: 280,
-    nome: 'text-xl',
-    setor: 'text-base',
-    iniciais: 'text-5xl',
-    selo: 'text-[11px]',
-  },
-  {
-    ate: 6,
-    colunas: 3,
-    teto: 220,
-    nome: 'text-lg',
-    setor: 'text-sm',
-    iniciais: 'text-4xl',
-    selo: 'text-[11px]',
-  },
-  {
-    ate: 12,
-    colunas: 4,
-    teto: 180,
-    nome: 'text-base',
-    setor: 'text-sm',
-    iniciais: 'text-3xl',
-    selo: 'text-[11px]',
-  },
-  {
-    ate: 24,
-    colunas: 6,
-    teto: 160,
-    nome: 'text-sm',
-    setor: 'text-xs',
-    iniciais: 'text-xl',
-    selo: 'text-[10px]',
-  },
-  {
-    ate: 32,
-    colunas: 8,
-    teto: 999,
-    nome: 'text-sm',
-    setor: 'text-xs',
-    iniciais: 'text-2xl',
-    selo: 'text-[10px]',
-  },
-  {
-    ate: 45,
-    colunas: 9,
-    teto: 999,
-    nome: 'text-[11px]',
-    setor: 'text-[10px]',
-    iniciais: 'text-base',
-    selo: 'text-[9px]',
-  },
-  {
-    ate: Number.POSITIVE_INFINITY,
-    colunas: 10,
-    teto: 999,
-    nome: 'text-[11px]',
-    setor: 'text-[10px]',
-    iniciais: 'text-sm',
-    selo: 'text-[9px]',
-  },
-]
 
 /**
  * Extrai apenas o DIA (dois dígitos) de uma data de nascimento.
@@ -107,13 +33,6 @@ function extrairDia(nascimento: string | undefined): string {
   return match ? match[2] : '--'
 }
 
-/**
- * Escolhe a faixa de layout que mostra TODOS os aniversariantes do mês de uma só vez.
- */
-function escolherFaixa(total: number): FaixaLayout {
-  return FAIXAS.find((faixa) => total <= faixa.ate) ?? FAIXAS[FAIXAS.length - 1]
-}
-
 /** Intervalo do ciclo de zoom (ms): cada aniversariante fica em destaque este tempo. */
 const INTERVALO_ZOOM_MS = 6000
 
@@ -122,10 +41,20 @@ export default function AniversariantesDestaque({
   mesCapitalizado,
 }: AniversariantesDestaqueProps) {
   const total = aniversariantes.length
-  const faixa = escolherFaixa(total)
-  const colunas = faixa.colunas
-  const linhas = Math.max(1, Math.ceil(total / colunas))
   const diaHoje = new Date().getDate()
+
+  // Área do mural medida (o wrapper inclui a moldura inset-7 que a grade não usa)
+  const medida = useTamanhoMedido<HTMLDivElement>()
+  const arranjo = useMemo(
+    () =>
+      calcularArranjo(
+        Math.max(1, total),
+        Math.max(0, medida.largura - MOLDURA_PX),
+        Math.max(0, medida.altura - MOLDURA_PX),
+      ),
+    [total, medida.largura, medida.altura],
+  )
+  const tipo = tipografiaPorCelula(arranjo.celulaLargura)
 
   // Ferramenta de zoom rotativa: um aniversariante por vez em destaque, ciclando
   // pela lista inteira do mês. A grade com todos permanece sempre visível.
@@ -153,18 +82,15 @@ export default function AniversariantesDestaque({
   const indiceValido = total === 0 ? 0 : Math.min(indiceZoom, total - 1)
   const idEmZoom = ordemZoom[indiceValido]?.id ?? null
 
-  // A grade divide a área do mural em colunas e linhas iguais, ocupando toda a altura.
-  // O teto (por célula) só limita a caixa da grade quando há poucas pessoas.
-  const capLargura = colunas * (faixa.teto + GAP_PX) - GAP_PX
-  const capAltura = linhas * (faixa.teto + GAP_PX) - GAP_PX
+  // Largura de cada card em porcentagem: c colunas com o gap entre elas ocupam a caixa.
+  // O 1px a menos por card evita que arredondamento de subpixel quebre uma linha extra.
+  const larguraCard = `calc((100% - ${(arranjo.colunas - 1) * GAP_PX}px) / ${arranjo.colunas} - 1px)`
 
   const estiloGrade = {
-    gridTemplateColumns: `repeat(${colunas}, minmax(0, 1fr))`,
-    gridTemplateRows: `repeat(${linhas}, minmax(0, 1fr))`,
+    width: `${arranjo.caixaLargura}px`,
+    height: `${arranjo.caixaAltura}px`,
     gap: `${GAP_PX}px`,
-    width: `min(100%, ${capLargura}px)`,
-    height: `min(100%, ${capAltura}px)`,
-  } as CSSProperties
+  }
 
   return (
     <section
@@ -193,7 +119,7 @@ export default function AniversariantesDestaque({
 
       {/* Mural Completo: todos de uma vez, ordenados pelo dia, sem ano e sem cortes.
           A folga interna acomoda o crescimento do card em zoom sem recortá-lo nas bordas. */}
-      <div className="flex-1 min-h-0 relative">
+      <div ref={medida.ref} className="flex-1 min-h-0 relative">
         {total === 0 ? (
           <div className="absolute inset-7 flex flex-col items-center justify-center text-slate-500 text-center p-6 border border-dashed border-slate-300 rounded-lg gap-3">
             <PartyPopper className="w-14 h-14 text-slate-300" aria-hidden="true" />
@@ -205,7 +131,10 @@ export default function AniversariantesDestaque({
             </p>
           </div>
         ) : (
-          <div className="absolute inset-7 grid place-content-center" style={estiloGrade}>
+          <div
+            className="absolute inset-7 flex flex-wrap content-center justify-center"
+            style={estiloGrade}
+          >
             {aniversariantes.map((aniv) => {
               // Apenas o DIA do nascimento (nunca o ano, nunca a hora)
               const diaNasc = extrairDia(aniv.nascimento)
@@ -217,7 +146,7 @@ export default function AniversariantesDestaque({
                 <article
                   key={aniv.id}
                   title={`${aniv.nome} • ${aniv.setor || ''}`}
-                  className={`relative overflow-hidden rounded-lg bg-slate-700 transition-all duration-700 ease-in-out ${
+                  className={`relative shrink-0 overflow-hidden rounded-lg bg-slate-700 transition-all duration-700 ease-in-out ${
                     ehHoje ? 'ring-2 ring-amber-500' : ''
                   } ${
                     emZoom
@@ -225,11 +154,13 @@ export default function AniversariantesDestaque({
                       : ''
                   }`}
                   style={{
+                    width: larguraCard,
+                    height: `${arranjo.celulaAltura}px`,
                     transform: emZoom ? 'scale(1.15)' : 'scale(1)',
                     willChange: 'transform',
                   }}
                 >
-                  {/* Foto de borda a borda: quadrado, object-cover (sem distorção, sem barras) */}
+                  {/* Foto de borda a borda: object-cover (sem distorção, sem barras) */}
                   {fotoSrc ? (
                     <img
                       src={fotoSrc}
@@ -240,7 +171,7 @@ export default function AniversariantesDestaque({
                     />
                   ) : (
                     <div
-                      className={`absolute inset-0 flex items-center justify-center text-white font-bold ${faixa.iniciais} bg-slate-400`}
+                      className={`absolute inset-0 flex items-center justify-center text-white font-bold ${tipo.iniciais} bg-slate-400`}
                       aria-hidden="true"
                     >
                       {aniv.nome.slice(0, 2).toUpperCase()}
@@ -255,7 +186,7 @@ export default function AniversariantesDestaque({
 
                   {/* Selo do dia (ou destaque de HOJE) sobreposto no topo */}
                   <span
-                    className={`absolute top-1.5 left-1.5 max-w-[calc(100%-0.75rem)] whitespace-nowrap px-1.5 py-0.5 rounded-full ${faixa.selo} font-bold uppercase tracking-wide leading-none shadow-sm ${
+                    className={`absolute top-1.5 left-1.5 max-w-[calc(100%-0.75rem)] whitespace-nowrap px-1.5 py-0.5 rounded-full ${tipo.selo} font-bold uppercase tracking-wide leading-none shadow-sm ${
                       ehHoje ? 'bg-amber-500 text-white' : 'bg-white/90 text-slate-800'
                     }`}
                   >
@@ -265,12 +196,12 @@ export default function AniversariantesDestaque({
                   {/* Nome e Setor sobrepostos na base */}
                   <div className="absolute inset-x-0 bottom-0 px-1.5 pb-1.5 pt-4 min-w-0 text-left">
                     <h3
-                      className={`${faixa.nome} font-semibold text-white truncate leading-snug drop-shadow`}
+                      className={`${tipo.nome} font-semibold text-white truncate leading-snug drop-shadow`}
                     >
                       {aniv.nome}
                     </h3>
                     <p
-                      className={`${faixa.setor} text-slate-200 truncate leading-tight drop-shadow`}
+                      className={`${tipo.setor} text-slate-200 truncate leading-tight drop-shadow`}
                     >
                       {aniv.setor}
                     </p>
