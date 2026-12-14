@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { Clock, WifiOff, Building2, Newspaper, Cake } from 'lucide-react'
+import { Clock, WifiOff, Building2, Cake } from 'lucide-react'
 import { useClock } from '@/hooks/use-clock'
 import AniversariantesDestaque from '@/components/tv/AniversariantesDestaque'
 import MuralAvisos from '@/components/tv/MuralAvisos'
@@ -30,9 +30,6 @@ export default function TvPanel() {
   const [erroConexao, setErroConexao] = useState(false)
   const [ultimaAtualizacao, setUltimaAtualizacao] = useState<Date>(new Date())
   const [segundosParaRefresh, setSegundosParaRefresh] = useState(30)
-
-  // Índice para rotação suave das notícias
-  const [noticiaIndex, setNoticiaIndex] = useState(0)
 
   // Atalho oculto para o login admin (tecla A três vezes seguidas)
   useAtalhoAdmin()
@@ -86,26 +83,8 @@ export default function TvPanel() {
     return () => clearInterval(timer)
   }, [carregarDados])
 
-  // Rotação suave de notícias (a cada 10s)
-  useEffect(() => {
-    if (noticias.length <= 1) return
-    const rotInterval = setInterval(() => {
-      setNoticiaIndex((prev) => (prev + 1) % noticias.length)
-    }, 10000)
-    return () => clearInterval(rotInterval)
-  }, [noticias.length])
-
   const mesAtualNome = new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(new Date())
   const mesCapitalizado = mesAtualNome.charAt(0).toUpperCase() + mesAtualNome.slice(1)
-
-  const noticiaAtual = noticias[noticiaIndex] || noticias[0]
-
-  // Janela de até 7 indicadores de paginação de notícias (evita fileira longa)
-  const JANELA_PAGINACAO = 7
-  const inicioPaginacao = Math.max(
-    0,
-    Math.min(noticiaIndex - 3, noticias.length - JANELA_PAGINACAO),
-  )
 
   // Cores institucionais (configuráveis no painel administrativo)
   const corFundo = configs.cor_fundo || '#0B192C'
@@ -195,98 +174,18 @@ export default function TvPanel() {
         </div>
       </header>
 
-      {/* Grid principal 16:9 — à esquerda, notícias; à direita, dois cards lado a lado:
-          Aniversariantes (grade) e Mural de Avisos (carrossel de comunicados e campanhas) */}
-      <main className="flex-1 min-h-0 p-6 grid grid-cols-10 gap-5 overflow-hidden">
-        {/* COLUNA ESQUERDA (2 de 10 colunas): Notícia em destaque (rotativa a cada 10s) */}
-        <section aria-label="Notícias" className="col-span-2 flex flex-col min-h-0 overflow-hidden">
-          <article className="flex-1 min-h-0 rounded-xl bg-white p-4 flex flex-col shadow-md border border-slate-200 overflow-hidden">
-            {/* Rótulo da seção */}
-            <div className="flex items-center justify-between gap-2 mb-2 shrink-0">
-              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-sky-700">
-                <Newspaper className="w-4 h-4" aria-hidden="true" />
-                Notícias
-              </span>
-              {noticiaAtual?.destaque && (
-                <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 uppercase tracking-wider">
-                  Destaque
-                </span>
-              )}
-              {noticias.length > 1 && (
-                <span className="text-xs text-slate-400 tabular-nums">
-                  {noticiaIndex + 1}/{noticias.length}
-                </span>
-              )}
-            </div>
-
-            {/* Imagem da notícia */}
-            <div className="relative w-full h-28 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
-              {(() => {
-                const img = noticiaAtual
-                  ? getPbImageUrl(noticiaAtual, noticiaAtual.imagem, noticiaAtual.imagem_url)
-                  : null
-                return img ? (
-                  <img
-                    src={img}
-                    alt={noticiaAtual?.titulo || 'Imagem da Notícia'}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 gap-1.5">
-                    <Newspaper className="w-9 h-9 opacity-50" aria-hidden="true" />
-                    <span className="text-[11px] font-medium uppercase tracking-wider">
-                      Informativo interno
-                    </span>
-                  </div>
-                )
-              })()}
-            </div>
-
-            {/* Texto da notícia (área de leitura em branco, alto contraste) */}
-            <div className="flex-1 flex flex-col justify-end mt-2 min-h-0">
-              <h2 className="text-2xl xl:text-3xl font-bold text-slate-900 leading-snug line-clamp-2">
-                {noticiaAtual?.titulo || 'Nenhuma notícia publicada no momento'}
-              </h2>
-              <p className="text-lg xl:text-xl text-slate-600 mt-1.5 line-clamp-3 leading-relaxed">
-                {noticiaAtual?.descricao ||
-                  'Novas informações e atualizações serão exibidas em breve.'}
-              </p>
-            </div>
-
-            {/* Indicador de paginação de notícias */}
-            {noticias.length > 1 && (
-              <div
-                className="flex gap-1.5 mt-3 pt-2.5 border-t border-slate-200 shrink-0"
-                aria-hidden="true"
-              >
-                {noticias
-                  .slice(inicioPaginacao, inicioPaginacao + JANELA_PAGINACAO)
-                  .map((_, offset) => {
-                    const idx = inicioPaginacao + offset
-                    return (
-                      <div
-                        key={idx}
-                        className={`h-1.5 rounded-full transition-all duration-300 ${
-                          idx === noticiaIndex ? 'w-8 bg-sky-600' : 'w-2 bg-slate-300'
-                        }`}
-                      />
-                    )
-                  })}
-              </div>
-            )}
-          </article>
-        </section>
-
-        {/* ÁREA CENTRAL (8 de 10 colunas): dois cards lado a lado */}
-        <div className="col-span-8 flex gap-5 min-h-0 min-w-0 overflow-hidden">
+      {/* Grid principal 16:9 — dois cards lado a lado, sem coluna lateral de notícias:
+          Aniversariantes (grade) e Mural de Avisos (carrossel de comunicados, notícias e campanhas) */}
+      <main className="flex-1 min-h-0 p-6 overflow-hidden">
+        <div className="h-full flex gap-5 min-h-0 min-w-0 overflow-hidden">
           {/* Card Aniversariantes do mês (grade adaptativa com zoom rotativo) */}
           <AniversariantesDestaque
             aniversariantes={aniversariantes}
             mesCapitalizado={mesCapitalizado}
           />
 
-          {/* Card Mural de Avisos (carrossel de comunicados e campanhas ativas) */}
-          <MuralAvisos comunicados={comunicados} campanhas={campanhas} />
+          {/* Card Mural de Avisos (carrossel de comunicados, notícias e campanhas ativas) */}
+          <MuralAvisos comunicados={comunicados} campanhas={campanhas} noticias={noticias} />
         </div>
       </main>
 
