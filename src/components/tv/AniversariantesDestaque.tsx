@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Cake, Heart, PartyPopper } from 'lucide-react'
 import { getPbImageUrl } from '@/lib/pb-helpers'
+import { MarqueeHorizontal } from './texto-rotativo'
 import type { Aniversariante } from '@/types'
 import {
   GAP_PX,
@@ -145,7 +146,6 @@ export default function AniversariantesDestaque({
               return (
                 <article
                   key={aniv.id}
-                  title={`${aniv.nome} • ${aniv.setor || ''}`}
                   className={`relative shrink-0 overflow-hidden rounded-lg bg-slate-700 transition-all duration-700 ease-in-out ${
                     ehHoje ? 'ring-2 ring-amber-500' : ''
                   } ${
@@ -193,18 +193,25 @@ export default function AniversariantesDestaque({
                     {ehHoje ? `Hoje • dia ${diaNasc}` : `Dia ${diaNasc}`}
                   </span>
 
-                  {/* Nome e Setor sobrepostos na base */}
+                  {/* Nome e Setor sobrepostos na base — sem corte permanente: nomes/setores
+                      longos deslizam sozinhos (não há mouse nem teclado na TV) */}
                   <div className="absolute inset-x-0 bottom-0 px-1.5 pb-1.5 pt-4 min-w-0 text-left">
-                    <h3
-                      className={`${tipo.nome} font-semibold text-white truncate leading-snug drop-shadow`}
+                    <MarqueeHorizontal
+                      texto={aniv.nome}
+                      duracaoMs={INTERVALO_ZOOM_MS}
+                      className="text-white"
                     >
-                      {aniv.nome}
-                    </h3>
-                    <p
-                      className={`${tipo.setor} text-slate-200 truncate leading-tight drop-shadow`}
+                      <h3 className={`${tipo.nome} font-semibold leading-snug drop-shadow`}>
+                        {aniv.nome}
+                      </h3>
+                    </MarqueeHorizontal>
+                    <MarqueeHorizontal
+                      texto={aniv.setor || ''}
+                      duracaoMs={INTERVALO_ZOOM_MS}
+                      className="text-slate-200"
                     >
-                      {aniv.setor}
-                    </p>
+                      <p className={`${tipo.setor} leading-tight drop-shadow`}>{aniv.setor}</p>
+                    </MarqueeHorizontal>
                   </div>
                 </article>
               )

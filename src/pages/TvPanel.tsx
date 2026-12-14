@@ -9,6 +9,7 @@ import { listarComunicados } from '@/services/comunicados'
 import { listarCampanhas } from '@/services/campanhas'
 import { obterConfiguracoes, CONFIG_PADRAO } from '@/services/configuracoes'
 import { getPbImageUrl } from '@/lib/pb-helpers'
+import { MarqueeHorizontal } from '@/components/tv/texto-rotativo'
 import { useAtalhoAdmin } from '@/hooks/use-atalho-admin'
 import type { Noticia, Aniversariante, Comunicado, Campanha, Configuracoes } from '@/types'
 
@@ -119,23 +120,42 @@ export default function TvPanel() {
               >
                 <Building2 className="w-6 h-6 text-sky-400" aria-hidden="true" />
               </div>
-              <div className="min-w-0">
-                <span className="font-bold tracking-wide text-lg uppercase text-white block leading-tight truncate">
+              <div className="min-w-0 max-w-[320px]">
+                <MarqueeHorizontal
+                  texto={configs.nome_empresa || 'Grupo Allma Milazzo'}
+                  duracaoMs={12000}
+                  corDegrade={corPrimaria}
+                  className="font-bold tracking-wide text-lg uppercase text-white leading-tight"
+                >
                   {configs.nome_empresa || 'Grupo Allma Milazzo'}
-                </span>
-                <span className="text-xs text-sky-300 font-medium tracking-widest uppercase block truncate">
+                </MarqueeHorizontal>
+                <MarqueeHorizontal
+                  texto={configs.unidade || 'Refeitório Central'}
+                  duracaoMs={12000}
+                  corDegrade={corPrimaria}
+                  className="text-xs text-sky-300 font-medium tracking-widest uppercase"
+                >
                   {configs.unidade || 'Refeitório Central'}
-                </span>
+                </MarqueeHorizontal>
               </div>
             </div>
           )}
 
           <div className="hidden xl:block h-8 w-px bg-white/15 shrink-0" />
 
-          {/* Mensagem institucional */}
-          <p className="hidden xl:block text-sm text-slate-300 font-medium truncate max-w-md">
-            {configs.mensagem_institucional || 'Excelência e respeito em tudo o que fazemos.'}
-          </p>
+          {/* Mensagem institucional: se for longa, desliza sozinha — sem truncar */}
+          <div className="hidden xl:block max-w-md min-w-0">
+            <MarqueeHorizontal
+              texto={
+                configs.mensagem_institucional || 'Excelência e respeito em tudo o que fazemos.'
+              }
+              duracaoMs={16000}
+              corDegrade={corPrimaria}
+              className="text-sm text-slate-300 font-medium"
+            >
+              {configs.mensagem_institucional || 'Excelência e respeito em tudo o que fazemos.'}
+            </MarqueeHorizontal>
+          </div>
         </div>
 
         {/* Status de sincronização + data e relógio */}
@@ -199,10 +219,19 @@ export default function TvPanel() {
             {configs.nome_empresa || 'Grupo Allma Milazzo'}
           </span>
           <span aria-hidden="true">•</span>
-          <span className="truncate">
-            {configs.mensagem_rodape ||
-              'Comunicação Interna • Atualização Contínua no Refeitório Central'}
-          </span>
+          <div className="min-w-0 flex-1">
+            <MarqueeHorizontal
+              texto={
+                configs.mensagem_rodape ||
+                'Comunicação Interna • Atualização Contínua no Refeitório Central'
+              }
+              duracaoMs={16000}
+              corDegrade={corFundo}
+            >
+              {configs.mensagem_rodape ||
+                'Comunicação Interna • Atualização Contínua no Refeitório Central'}
+            </MarqueeHorizontal>
+          </div>
         </div>
 
         <div className="flex items-center gap-4 text-[11px] text-slate-500 shrink-0 tabular-nums">
