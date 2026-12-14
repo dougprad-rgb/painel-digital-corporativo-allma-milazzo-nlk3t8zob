@@ -95,7 +95,7 @@ export default function AniversariantesDestaque({
   return (
     <section
       aria-label={`Aniversariantes do mês de ${mesCapitalizado}`}
-      className="col-span-6 h-full rounded-xl p-5 flex flex-col bg-white border border-slate-300 shadow-lg relative overflow-hidden"
+      className="flex-[3] min-w-0 h-full rounded-xl p-5 flex flex-col bg-white border border-slate-300 shadow-lg relative overflow-hidden"
     >
       {/* Cabeçalho da Seção Principal */}
       <div className="flex items-center justify-between pb-3 border-b border-slate-200 mb-3 shrink-0">

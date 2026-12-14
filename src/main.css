@@ -287,6 +287,20 @@
   .animate-spotlight {
     animation: spotlight 2s ease forwards;
   }
+
+  /* Barra de progresso do carrossel do Mural de Avisos (duração definida inline) */
+  .animate-barra-progresso {
+    animation: barra-progresso linear forwards;
+  }
+}
+
+@keyframes barra-progresso {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

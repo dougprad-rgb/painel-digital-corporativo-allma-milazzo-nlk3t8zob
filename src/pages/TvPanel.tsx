@@ -1,19 +1,8 @@
-import { useEffect, useState, useCallback, useMemo } from 'react'
-import {
-  Clock,
-  AlertTriangle,
-  Info,
-  Cake,
-  Shield,
-  Heart,
-  Award,
-  WifiOff,
-  Building2,
-  Newspaper,
-  Megaphone,
-} from 'lucide-react'
+import { useEffect, useState, useCallback } from 'react'
+import { Clock, WifiOff, Building2, Newspaper, Cake } from 'lucide-react'
 import { useClock } from '@/hooks/use-clock'
 import AniversariantesDestaque from '@/components/tv/AniversariantesDestaque'
+import MuralAvisos from '@/components/tv/MuralAvisos'
 import { listarNoticias } from '@/services/noticias'
 import { listarAniversariantesDoMesAtual } from '@/services/aniversariantes'
 import { listarComunicados } from '@/services/comunicados'
@@ -21,7 +10,6 @@ import { listarCampanhas } from '@/services/campanhas'
 import { obterConfiguracoes, CONFIG_PADRAO } from '@/services/configuracoes'
 import { getPbImageUrl } from '@/lib/pb-helpers'
 import { useAtalhoAdmin } from '@/hooks/use-atalho-admin'
-import { montarPaginasComunicados } from '@/lib/tv-comunicados'
 import type { Noticia, Aniversariante, Comunicado, Campanha, Configuracoes } from '@/types'
 
 export default function TvPanel() {
@@ -43,10 +31,8 @@ export default function TvPanel() {
   const [ultimaAtualizacao, setUltimaAtualizacao] = useState<Date>(new Date())
   const [segundosParaRefresh, setSegundosParaRefresh] = useState(30)
 
-  // Índices para rotação suave de destaques
+  // Índice para rotação suave das notícias
   const [noticiaIndex, setNoticiaIndex] = useState(0)
-  const [campanhaIndex, setCampanhaIndex] = useState(0)
-  const [paginaComunicados, setPaginaComunicados] = useState(0)
 
   // Atalho oculto para o login admin (tecla A três vezes seguidas)
   useAtalhoAdmin()
@@ -109,30 +95,10 @@ export default function TvPanel() {
     return () => clearInterval(rotInterval)
   }, [noticias.length])
 
-  // Rotação suave de campanhas (a cada 12s)
-  useEffect(() => {
-    if (campanhas.length <= 1) return
-    const rotInterval = setInterval(() => {
-      setCampanhaIndex((prev) => (prev + 1) % campanhas.length)
-    }, 12000)
-    return () => clearInterval(rotInterval)
-  }, [campanhas.length])
-
-  // Rotação do mural de comunicados (a cada 9s) para que todos os ativos apareçam
-  const paginasComunicados = useMemo(() => montarPaginasComunicados(comunicados), [comunicados])
-  useEffect(() => {
-    if (paginasComunicados.length <= 1) return
-    const rotInterval = setInterval(() => {
-      setPaginaComunicados((prev) => (prev + 1) % paginasComunicados.length)
-    }, 9000)
-    return () => clearInterval(rotInterval)
-  }, [paginasComunicados.length])
-
   const mesAtualNome = new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(new Date())
   const mesCapitalizado = mesAtualNome.charAt(0).toUpperCase() + mesAtualNome.slice(1)
 
   const noticiaAtual = noticias[noticiaIndex] || noticias[0]
-  const campanhaAtual = campanhas[campanhaIndex] || campanhas[0]
 
   // Janela de até 7 indicadores de paginação de notícias (evita fileira longa)
   const JANELA_PAGINACAO = 7
@@ -140,12 +106,6 @@ export default function TvPanel() {
     0,
     Math.min(noticiaIndex - 3, noticias.length - JANELA_PAGINACAO),
   )
-
-  // Comunicados visíveis nesta janela do mural
-  const paginaComunicadosVisivel =
-    paginasComunicados.length > 0
-      ? paginasComunicados[paginaComunicados % paginasComunicados.length]
-      : []
 
   // Cores institucionais (configuráveis no painel administrativo)
   const corFundo = configs.cor_fundo || '#0B192C'
@@ -235,14 +195,11 @@ export default function TvPanel() {
         </div>
       </header>
 
-      {/* Grid principal 16:9 — Aniversariantes dominam (6 de 10 colunas), notícias e comunicados à esquerda */}
+      {/* Grid principal 16:9 — à esquerda, notícias; à direita, dois cards lado a lado:
+          Aniversariantes (grade) e Mural de Avisos (carrossel de comunicados e campanhas) */}
       <main className="flex-1 min-h-0 p-6 grid grid-cols-10 gap-5 overflow-hidden">
-        {/* COLUNA ESQUERDA (2 de 10 colunas): Notícia em destaque + Campanhas */}
-        <section
-          aria-label="Notícias e Campanhas"
-          className="col-span-2 flex flex-col gap-4 min-h-0 overflow-hidden"
-        >
-          {/* Notícia principal (rotativa a cada 10s) */}
+        {/* COLUNA ESQUERDA (2 de 10 colunas): Notícia em destaque (rotativa a cada 10s) */}
+        <section aria-label="Notícias" className="col-span-2 flex flex-col min-h-0 overflow-hidden">
           <article className="flex-1 min-h-0 rounded-xl bg-white p-4 flex flex-col shadow-md border border-slate-200 overflow-hidden">
             {/* Rótulo da seção */}
             <div className="flex items-center justify-between gap-2 mb-2 shrink-0">
@@ -318,139 +275,19 @@ export default function TvPanel() {
               </div>
             )}
           </article>
-
-          {/* Campanhas institucionais (rotativa a cada 12s) */}
-          <article className="h-48 shrink-0 rounded-xl bg-white p-4 flex gap-4 items-center shadow-md border border-slate-200 overflow-hidden">
-            {/* Imagem da campanha */}
-            <div className="w-24 h-full rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
-              {(() => {
-                const campImg = campanhaAtual
-                  ? getPbImageUrl(campanhaAtual, campanhaAtual.imagem, campanhaAtual.imagem_url)
-                  : null
-                return campImg ? (
-                  <img
-                    src={campImg}
-                    alt={campanhaAtual?.titulo || 'Imagem da Campanha'}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center text-emerald-700/60">
-                    <Shield className="w-9 h-9 mb-1" aria-hidden="true" />
-                    <span className="text-[10px] uppercase font-bold tracking-wider">Campanha</span>
-                  </div>
-                )
-              })()}
-            </div>
-
-            {/* Conteúdo da campanha */}
-            <div className="flex-1 flex flex-col justify-center min-w-0 overflow-hidden">
-              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-700 mb-1">
-                <Award className="w-4 h-4" aria-hidden="true" />
-                Campanha {campanhaAtual?.tipo ? `• ${campanhaAtual.tipo}` : ''}
-                {campanhas.length > 1 && (
-                  <span className="text-slate-400 font-medium normal-case tracking-normal ml-1 tabular-nums">
-                    {campanhaIndex + 1}/{campanhas.length}
-                  </span>
-                )}
-              </span>
-              <h3 className="text-xl xl:text-2xl font-bold text-slate-900 leading-tight line-clamp-2">
-                {campanhaAtual?.titulo || 'Campanhas Allma Milazzo'}
-              </h3>
-              <p className="text-lg xl:text-xl text-slate-600 mt-1 line-clamp-2 leading-relaxed">
-                {campanhaAtual?.descricao || 'Cuidar de você é o nosso maior compromisso diário.'}
-              </p>
-            </div>
-          </article>
         </section>
 
-        {/* COLUNA CENTRAL (2 de 10 colunas): Mural de comunicados */}
-        <section
-          aria-label="Comunicados e Avisos"
-          className="col-span-2 flex flex-col min-h-0 overflow-hidden"
-        >
-          {/* Cabeçalho da seção */}
-          <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-white/10 shrink-0">
-            <span className="flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-orange-400">
-              <Megaphone className="w-5 h-5 shrink-0" aria-hidden="true" />
-              Mural de Avisos
-            </span>
-            <span className="text-xs px-2 py-0.5 rounded bg-white/10 border border-white/15 text-slate-300 font-semibold tabular-nums">
-              {comunicados.length} {comunicados.length === 1 ? 'ativo' : 'ativos'}
-            </span>
-          </div>
+        {/* ÁREA CENTRAL (8 de 10 colunas): dois cards lado a lado */}
+        <div className="col-span-8 flex gap-5 min-h-0 min-w-0 overflow-hidden">
+          {/* Card Aniversariantes do mês (grade adaptativa com zoom rotativo) */}
+          <AniversariantesDestaque
+            aniversariantes={aniversariantes}
+            mesCapitalizado={mesCapitalizado}
+          />
 
-          {/* Lista de comunicados — cartões brancos com prioridade diferenciada */}
-          <div className="flex-1 flex flex-col gap-3 min-h-0 overflow-hidden">
-            {comunicados.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-slate-400 text-center p-6 border border-dashed border-white/15 rounded-xl gap-2">
-                <Info className="w-9 h-9 opacity-50" aria-hidden="true" />
-                <p className="text-sm font-medium">Nenhum comunicado ativo no momento.</p>
-                <p className="text-xs text-slate-500">
-                  Novos comunicados aparecerão automaticamente aqui.
-                </p>
-              </div>
-            ) : (
-              paginaComunicadosVisivel.map((item) => {
-                const isUrgente = item.prioridade === 'urgente'
-                const isImportante = item.prioridade === 'importante'
-
-                return (
-                  <article
-                    key={item.id}
-                    className={`flex-1 min-h-0 rounded-lg bg-white p-4 flex flex-col justify-between shadow-md border border-l-4 border-slate-200 overflow-hidden ${
-                      isUrgente
-                        ? 'border-l-red-600'
-                        : isImportante
-                          ? 'border-l-amber-500'
-                          : 'border-l-slate-300'
-                    }`}
-                  >
-                    <div className="min-h-0">
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <span
-                          className={`px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${
-                            isUrgente
-                              ? 'bg-red-600 text-white'
-                              : isImportante
-                                ? 'bg-amber-500 text-amber-950'
-                                : 'bg-slate-200 text-slate-600'
-                          }`}
-                        >
-                          {isUrgente && <AlertTriangle className="w-3 h-3" aria-hidden="true" />}
-                          {isImportante && <Info className="w-3 h-3" aria-hidden="true" />}
-                          {item.prioridade}
-                        </span>
-                        {item.validade && (
-                          <span className="text-xs text-slate-400 tabular-nums shrink-0">
-                            Até {new Date(item.validade).toLocaleDateString('pt-BR')}
-                          </span>
-                        )}
-                      </div>
-
-                      <h3
-                        className={`text-xl xl:text-2xl font-bold leading-snug line-clamp-2 ${
-                          isUrgente ? 'text-red-800' : 'text-slate-900'
-                        }`}
-                      >
-                        {item.titulo}
-                      </h3>
-
-                      <p className="text-base xl:text-lg text-slate-600 mt-1.5 line-clamp-3 leading-relaxed">
-                        {item.mensagem}
-                      </p>
-                    </div>
-                  </article>
-                )
-              })
-            )}
-          </div>
-        </section>
-
-        {/* COLUNA DIREITA (6 de 10 colunas, ~60% da tela): Aniversariantes do mês */}
-        <AniversariantesDestaque
-          aniversariantes={aniversariantes}
-          mesCapitalizado={mesCapitalizado}
-        />
+          {/* Card Mural de Avisos (carrossel de comunicados e campanhas ativas) */}
+          <MuralAvisos comunicados={comunicados} campanhas={campanhas} />
+        </div>
       </main>
 
       {/* Rodapé institucional */}
